@@ -1,0 +1,12 @@
+# General world: robot at the origin looking along +x, colored boxes and two ArUco markers.
+# Units: meters and radians. World frame = odom (x, y on the floor, z up).
+floor: checker
+camera: {width: 640, height: 480, fx: 500.0, fy: 500.0, mount_x: 0.10, mount_z: 0.30, pitch: 0.25}
+robot: {x: 0.0, y: 0.0, yaw: 0.0}
+objects:
+  - {name: red_box,   kind: box, x: 1.5, y: 0.3,  yaw: 0.3, size: [0.20, 0.20, 0.20], color: red}
+  - {name: blue_box,  kind: box, x: 2.2, y: -0.5, yaw: 0.0, size: [0.30, 0.20, 0.15], color: blue}
+  - {name: green_box, kind: box, x: 1.2, y: -0.2, yaw: 0.0, size: [0.10, 0.10, 0.10], color: green}
+  - {name: yellow_box, kind: box, x: 0.8, y: 1.6, yaw: 0.5, size: [0.15, 0.15, 0.15], color: yellow}
+  - {name: marker_7,  kind: aruco, x: 3.0, y: 0.0, yaw: 3.14159, size: [0.15, 0, 0], marker_id: 7, z_center: 0.30}
+  - {name: marker_3,  kind: aruco, x: 1.0, y: -2.0, yaw: 1.5708, size: [0.15, 0, 0], marker_id: 3, z_center: 0.30}

@@ -1,0 +1,11 @@
+# Table seen from above: fixed camera 1.0 m high looking straight down (pitch 90 degrees).
+# The robot never moves, so "base_link" is the table origin. Pieces lie in front of it.
+floor: plain
+camera: {width: 640, height: 480, fx: 550.0, fy: 550.0, mount_x: 0.40, mount_z: 1.00, pitch: 1.5708}
+robot: {x: 0.0, y: 0.0, yaw: 0.0}
+objects:
+  - {name: p1, kind: box, x: 0.25, y: 0.15,  yaw: 0.4, size: [0.06, 0.06, 0.04], color: red}
+  - {name: p2, kind: box, x: 0.50, y: -0.20, yaw: 0.0, size: [0.08, 0.05, 0.04], color: blue}
+  - {name: p3, kind: box, x: 0.35, y: -0.05, yaw: 1.0, size: [0.05, 0.05, 0.04], color: green}
+  - {name: p4, kind: box, x: 0.60, y: 0.25,  yaw: 0.2, size: [0.06, 0.06, 0.04], color: red}
+  - {name: p5, kind: box, x: 0.45, y: 0.10,  yaw: 0.7, size: [0.07, 0.04, 0.04], color: yellow}
