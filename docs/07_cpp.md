@@ -1,6 +1,6 @@
 # ROS 2 en C++ (rclcpp) · chuleta
 
-Por si el ejercicio es en C++. La lógica, los topics y los mensajes son los mismos que en Python. Nodo completo y comentado en [`bootcamp_cpp/src/color_detector.cpp`](pipeline_ws/src/bootcamp_cpp/src/color_detector.cpp), con su [`CMakeLists.txt`](pipeline_ws/src/bootcamp_cpp/CMakeLists.txt) y [`package.xml`](pipeline_ws/src/bootcamp_cpp/package.xml).
+Por si el ejercicio es en C++. La lógica, los topics y los mensajes son los mismos que en Python. Nodo completo y comentado en [`bootcamp_cpp/src/color_detector.cpp`](../pipeline_ws/src/bootcamp_cpp/src/color_detector.cpp), con su [`CMakeLists.txt`](../pipeline_ws/src/bootcamp_cpp/CMakeLists.txt) y [`package.xml`](../pipeline_ws/src/bootcamp_cpp/package.xml).
 
 ```bash
 ros2 pkg create --build-type ament_cmake mi_pkg --dependencies rclcpp sensor_msgs geometry_msgs cv_bridge

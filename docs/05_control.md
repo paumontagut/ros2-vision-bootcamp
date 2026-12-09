@@ -1,6 +1,6 @@
 # Control y decisión · chuleta
 
-Lo que va entre "tengo una detección" y "el robot hace algo". Funciones probadas en [`snippets/control_utils.py`](snippets/control_utils.py). El nodo completo está en [`follower.py`](pipeline_ws/src/bootcamp_pipeline/bootcamp_pipeline/follower.py).
+Lo que va entre "tengo una detección" y "el robot hace algo". Funciones probadas en [`snippets/control_utils.py`](../snippets/control_utils.py). El nodo completo está en [`follower.py`](../pipeline_ws/src/bootcamp_pipeline/bootcamp_pipeline/follower.py).
 
 ## Reglas que evitan el 90% de los problemas
 

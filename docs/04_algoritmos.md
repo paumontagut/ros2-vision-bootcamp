@@ -1,8 +1,8 @@
 # Algoritmos · chuleta
 
-Funciones listas y probadas en [`snippets/algo_utils.py`](snippets/algo_utils.py).
+Funciones listas y probadas en [`snippets/algo_utils.py`](../snippets/algo_utils.py).
 Pensado para lo típico entre "detecto objetos" y "le digo al robot qué hacer".
-El control (PID, máquina de estados, servoing, watchdog, Kalman) está en [07_control_y_decision.md](07_control_y_decision.md).
+El control (PID, máquina de estados, servoing, watchdog, Kalman) está en [05_control.md](05_control.md).
 
 ## Transformaciones de coordenadas
 
@@ -59,7 +59,7 @@ Si te piden colocar cajas en un área:
 - **Media móvil** de las últimas N posiciones.
 - **Filtro exponencial**: `x = alpha * nuevo + (1 - alpha) * x` (alpha 0,2 a 0,5).
 - **Mediana** si hay valores atípicos.
-- **Kalman de velocidad constante** (`KalmanCV2D` en [`control_utils.py`](snippets/control_utils.py)) si el objeto se mueve y a veces se pierde: predice dónde estará y corrige con cada medida.
+- **Kalman de velocidad constante** (`KalmanCV2D` en [`control_utils.py`](../snippets/control_utils.py)) si el objeto se mueve y a veces se pierde: predice dónde estará y corrige con cada medida.
 
 ## Tracking con predicción
 

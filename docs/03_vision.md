@@ -1,6 +1,6 @@
 # Visión con OpenCV · chuleta
 
-Funciones listas en [`snippets/vision_utils.py`](snippets/vision_utils.py).
+Funciones listas en [`snippets/vision_utils.py`](../snippets/vision_utils.py).
 
 ## Lo básico
 
@@ -72,7 +72,7 @@ corners, ids, _ = cv2.aruco.detectMarkers(gray, dictionary, parameters=cv2.aruco
 cv2.aruco.drawDetectedMarkers(debug, corners, ids)          # igual en las dos
 ```
 
-`detect_aruco()` en [`vision_utils.py`](snippets/vision_utils.py) funciona con las dos. Para generar un marcador de prueba: `aruco_marker_image(id, px)` (por debajo usa `generateImageMarker` en 4.7 o superior y `drawMarker` en 4.5).
+`detect_aruco()` en [`vision_utils.py`](../snippets/vision_utils.py) funciona con las dos. Para generar un marcador de prueba: `aruco_marker_image(id, px)` (por debajo usa `generateImageMarker` en 4.7 o superior y `drawMarker` en 4.5).
 
 - `ids` es `None` si no hay ninguno. Compruébalo antes de iterar.
 - `corners[i]` tiene forma `(1, 4, 2)`, en orden **TL, TR, BR, BL** (superior izquierda y sentido horario).
@@ -97,7 +97,7 @@ Tres trampas, comprobadas con una pose conocida:
 2. **`IPPE_SQUARE` puede devolver `NaN` con `ok=True`** cuando el marcador está exactamente de frente. Ese NaN tumba TF2 más adelante (`LinAlgError: Eigenvalues did not converge`). Comprueba `np.isfinite` y si falla repite con `SOLVEPNP_ITERATIVE`. `marker_pose()` ya lo hace.
 3. **La orientación de un marcador pequeño visto de frente es poco fiable** (ambigüedad de pose plana: dos inclinaciones dan casi la misma imagen). La posición sí es fiable. Si necesitas orientación, usa marcadores más grandes, más cerca, o varios.
 
-`tvec` es la posición del centro del marcador en el **frame óptico** de la cámara (z hacia delante). `rvec_to_quaternion(rvec)` da el cuaternión para un `PoseStamped`. Nodo completo con TF: [`aruco_pose.py`](pipeline_ws/src/bootcamp_pipeline/bootcamp_pipeline/aruco_pose.py).
+`tvec` es la posición del centro del marcador en el **frame óptico** de la cámara (z hacia delante). `rvec_to_quaternion(rvec)` da el cuaternión para un `PoseStamped`. Nodo completo con TF: [`aruco_pose.py`](../pipeline_ws/src/bootcamp_pipeline/bootcamp_pipeline/aruco_pose.py).
 
 AprilTag: en ROS 2 suele venir el paquete `apriltag_ros`, que ya publica TF. En OpenCV hay diccionarios `cv2.aruco.DICT_APRILTAG_36h11`.
 
@@ -112,7 +112,7 @@ camera_link (convención robot)          camera_optical_frame (convención image
 
 - PnP, `pixel_to_3d` y la profundidad dan coordenadas en el **frame óptico**.
 - `base_link` usa x hacia delante, y a la izquierda y z arriba.
-- La rotación fija `camera_link → camera_optical_frame` es roll = -π/2, yaw = -π/2. Se publica como TF estático ([`camera_tf.launch.py`](pipeline_ws/src/bootcamp_pipeline/launch/camera_tf.launch.py)) y se deja que TF2 convierta. **No hagas el cambio de ejes a mano.**
+- La rotación fija `camera_link → camera_optical_frame` es roll = -π/2, yaw = -π/2. Se publica como TF estático ([`camera_tf.launch.py`](../pipeline_ws/src/bootcamp_pipeline/launch/camera_tf.launch.py)) y se deja que TF2 convierta. **No hagas el cambio de ejes a mano.**
 
 ## De píxel a mundo
 

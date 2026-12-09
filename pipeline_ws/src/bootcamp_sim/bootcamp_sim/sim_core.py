@@ -68,12 +68,38 @@ class SimObject:
     vx: float = 0.0
     vy: float = 0.0
     wrap_x: tuple | None = None
+    path: list | None = None       # waypoints [[x, y], ...] followed in a loop at `speed`
+    speed: float = 0.0
+    _target: int = 1
 
     def step(self, dt: float):
+        if self.path and self.speed > 0:
+            self._follow_path(dt)
+            return
         self.x += self.vx * dt
         self.y += self.vy * dt
         if self.wrap_x is not None and self.x > self.wrap_x[1]:
             self.x = self.wrap_x[0] + (self.x - self.wrap_x[1])
+
+    def _follow_path(self, dt: float):
+        """Move toward the next waypoint, facing the motion direction, looping over the path."""
+        remaining = self.speed * dt
+        while remaining > 1e-9:
+            tx, ty = self.path[self._target % len(self.path)]
+            dx, dy = tx - self.x, ty - self.y
+            d = math.hypot(dx, dy)
+            if d < 1e-9:
+                self._target = (self._target + 1) % len(self.path)
+                continue
+            self.yaw = math.atan2(dy, dx)
+            if d <= remaining:
+                self.x, self.y = tx, ty
+                remaining -= d
+                self._target = (self._target + 1) % len(self.path)
+            else:
+                self.x += dx / d * remaining
+                self.y += dy / d * remaining
+                remaining = 0.0
 
 
 @dataclass

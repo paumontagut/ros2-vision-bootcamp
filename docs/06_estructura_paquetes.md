@@ -1,6 +1,6 @@
 # Estructura de workspace y paquetes · chuleta
 
-Qué es cada archivo, para qué sirve y qué pasa si falta. Los tres tipos de paquete que vas a ver, con ejemplos reales en [`pipeline_ws/src/`](pipeline_ws/src).
+Qué es cada archivo, para qué sirve y qué pasa si falta. Los tres tipos de paquete que vas a ver, con ejemplos reales en [`pipeline_ws/src/`](../pipeline_ws/src).
 
 ## El workspace
 
@@ -108,13 +108,13 @@ bootcamp_cpp/
 └── launch/
 ```
 
-Los 3 pasos de `CMakeLists.txt` (ver [`bootcamp_cpp/CMakeLists.txt`](pipeline_ws/src/bootcamp_cpp/CMakeLists.txt)):
+Los 3 pasos de `CMakeLists.txt` (ver [`bootcamp_cpp/CMakeLists.txt`](../pipeline_ws/src/bootcamp_cpp/CMakeLists.txt)):
 
 1. `find_package(X REQUIRED)` por cada dependencia.
 2. `add_executable(nodo src/nodo.cpp)` + `ament_target_dependencies(nodo rclcpp ...)` (+ `target_link_libraries` para OpenCV).
 3. `install(TARGETS nodo DESTINATION lib/${PROJECT_NAME})`. **Sin esta línea compila pero `ros2 run` no lo encuentra.** Lo mismo para `install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})`.
 
-Más detalle en [08_cpp_rclcpp.md](08_cpp_rclcpp.md).
+Más detalle en [07_cpp.md](07_cpp.md).
 
 ## Paquete de interfaces (mensajes, servicios, acciones propios)
 

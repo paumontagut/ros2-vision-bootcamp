@@ -89,6 +89,17 @@ class DynamicsTest(unittest.TestCase):
             w.step(0.1)                            # 25 s at 0.1 m/s = 2.5 m, belt is 2 m long
         self.assertTrue(-1.0 <= o.x <= 1.0)
 
+    def test_object_follows_path_loop(self):
+        o = SimObject("t", "box", 0.0, 0.0, path=[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]], speed=0.5)
+        for _ in range(20):
+            o.step(0.1)                            # 1.0 m traveled: exactly at the second waypoint
+        self.assertAlmostEqual(o.x, 1.0, places=6)
+        self.assertAlmostEqual(o.y, 0.0, places=6)
+        for _ in range(10):
+            o.step(0.1)                            # 0.5 m more, going up toward (1, 1)
+        self.assertAlmostEqual(o.y, 0.5, places=6)
+        self.assertAlmostEqual(o.yaw, math.pi / 2)
+
     def test_top_view_shape(self):
         img = top_view(load("arena"), extent=(-1, 4, -2.5, 2.5), px_per_m=100)
         self.assertEqual(img.shape, (500, 500, 3))

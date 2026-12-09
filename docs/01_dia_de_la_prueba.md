@@ -22,7 +22,7 @@ Elige 3 o 4. No las sueltes todas seguidas.
 ## Si trabajas en una máquina que no es la tuya
 
 - Pregunta si puedes abrir este repo en el navegador o clonarlo (`git clone https://github.com/paumontagut/ros2-vision-bootcamp`).
-- Mira versiones antes de escribir código: `echo $ROS_DISTRO` y `python3 -c "import cv2, numpy; print(cv2.__version__, numpy.__version__)"`. Con OpenCV menor que 4.7, ArUco usa la API antigua (ver [03](03_vision_chuleta.md)).
+- Mira versiones antes de escribir código: `echo $ROS_DISTRO` y `python3 -c "import cv2, numpy; print(cv2.__version__, numpy.__version__)"`. Con OpenCV menor que 4.7, ArUco usa la API antigua (ver [03](03_vision.md)).
 - Mira el `ROS_DOMAIN_ID`. Si ves topics que no son tuyos, hay otra máquina en la misma red.
 - Crea tu propio workspace (`~/ws_prueba/src`) en vez de tocar el que tengan.
 
@@ -67,7 +67,7 @@ python3 -c "import cv2; print(cv2.__version__)"
 [acción]  Twist / goal de Nav2 / servicio / topic de comando
 ```
 
-Cada flecha es un topic que se puede comprobar con `ros2 topic echo`. Ejemplos de cada caja en [`pipeline_ws/`](pipeline_ws).
+Cada flecha es un topic que se puede comprobar con `ros2 topic echo`. Ejemplos de cada caja en [`pipeline_ws/`](../pipeline_ws).
 
 ## Cómo trabajar
 
