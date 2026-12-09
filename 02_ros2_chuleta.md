@@ -1,5 +1,19 @@
 # ROS2 (rclpy) · chuleta
 
+Plantillas ejecutables de todo lo de aquí en [`templates/`](templates). La estructura de paquetes está en [06_estructura_paquetes.md](06_estructura_paquetes.md), y C++ en [08_cpp_rclcpp.md](08_cpp_rclcpp.md).
+
+## Las cinco primitivas, cuándo usar cada una
+
+| Primitiva | Cuándo | Ejemplo | Plantilla |
+| --- | --- | --- | --- |
+| Topic (pub/sub) | Datos continuos, nadie responde | `/camera/image_raw`, `/cmd_vel`, `/detections` | [`node_minimal.py`](templates/node_minimal.py) |
+| Servicio | Petición corta con respuesta | capturar, resetear, activar pinza | [`service_example.py`](templates/service_example.py) |
+| Acción | Tarea larga, con progreso y cancelable | navegar a una pose, mover un brazo | [`action_example.py`](templates/action_example.py) |
+| Parámetro | Configuración que se ajusta sin recompilar | umbral HSV, ganancia, nombre de topic | [`node_minimal.py`](templates/node_minimal.py) |
+| TF2 | Relación espacial entre frames | `map → odom → base_link → camera_link` | [`tf_example.py`](templates/tf_example.py) |
+
+Si la tarea dura segundos y quieres saber cómo va, es una acción, no un servicio.
+
 ## Workspace y paquete
 
 ```bash
@@ -86,7 +100,7 @@ out.header = msg.header                                           # conservar st
 frame = bridge.compressed_imgmsg_to_cv2(cmsg, "bgr8")              # CompressedImage
 ```
 
-## QoS para cámaras
+## QoS
 
 Muchas cámaras publican con `BEST_EFFORT`. Si te suscribes con el QoS por defecto (`RELIABLE`) **no llega nada y no da error**.
 
@@ -95,7 +109,78 @@ from rclpy.qos import qos_profile_sensor_data
 self.create_subscription(Image, "/camera/image_raw", self.cb, qos_profile_sensor_data)
 ```
 
-Comprobar el QoS del publisher: `ros2 topic info /camera/image_raw -v`.
+Compatibilidad de fiabilidad (publicador / suscriptor):
+
+| Publicador \ Suscriptor | `RELIABLE` | `BEST_EFFORT` |
+| --- | --- | --- |
+| `RELIABLE` | Funciona | Funciona |
+| `BEST_EFFORT` | **Nunca llega nada** | Funciona |
+
+Por eso, para sensores, suscríbete siempre con `qos_profile_sensor_data` (best effort). Recibe de los dos tipos.
+
+Durabilidad: un suscriptor `TRANSIENT_LOCAL` solo recibe de un publicador `TRANSIENT_LOCAL`. Es el "latched" de ROS 1, el que recibe el último mensaje aunque llegue tarde (mapas, `/tf_static`, `/robot_description`).
+
+```python
+from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy, HistoryPolicy
+latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL, reliability=ReliabilityPolicy.RELIABLE)
+latest_only = QoSProfile(depth=1, history=HistoryPolicy.KEEP_LAST, reliability=ReliabilityPolicy.BEST_EFFORT)
+```
+
+`latest_only` (cola de 1) sirve para procesar siempre la imagen más reciente y no acumular retraso.
+
+Comprobar el QoS real: `ros2 topic info /camera/image_raw -v`. Si no cuadra, `ros2 topic echo` avisa de "incompatible QoS".
+
+## Executors y callback groups
+
+- `rclpy.spin(node)` usa un solo hilo. Los callbacks se ejecutan uno detrás de otro.
+- **Esperar el resultado de un servicio dentro de un callback lo bloquea para siempre**, porque el único hilo está ocupado esperando. Hay dos soluciones, ejecutables en [`executors_example.py`](templates/executors_example.py):
+  1. `call_async(...).add_done_callback(...)`, sin esperar nunca. Es la preferida.
+  2. `MultiThreadedExecutor` + poner el cliente y el timer en `MutuallyExclusiveCallbackGroup` distintos.
+- Un callback lento (inferencia de una red) retrasa a todos los demás. Mantén los callbacks cortos, o pon el pesado en su propio grupo con `MultiThreadedExecutor`.
+- El servidor de acción de [`action_example.py`](templates/action_example.py) usa `ReentrantCallbackGroup` para poder atender la cancelación mientras ejecuta.
+
+## Trampas de rclpy que dan errores raros
+
+| Síntoma | Causa |
+| --- | --- |
+| `AttributeError: handle cannot be modified after node creation` | Has usado `self.handle` en tu nodo. Es un nombre reservado de `Node`. Llámalo `goal_handle`. También están reservados `context`, `publishers`, `subscriptions`, `timers`, `clients`, `services`, `guards`, `waitables` y `default_callback_group` (dan `can't set attribute`). `self.executor` se puede asignar, pero pisarlo rompe el nodo |
+| `AssertionError: The 'x' field must be of type 'float'` | Has asignado un `int` (o un `np.float32`) a un campo `float64`. Usa `float(v)` |
+| `InvalidParameterTypeException ... expecting type 'DOUBLE'` | En el yaml pusiste `300` y el nodo declara `300.0`. Escribe `300.0` |
+| `ExternalShutdownException` al cerrar con `ros2 launch` o `timeout` | En Humble, SIGTERM corta `spin`. Captura `(KeyboardInterrupt, ExternalShutdownException)` y usa `rclpy.try_shutdown()` (ya está así en todos los nodos de este repo) |
+| Los logs no salen al redirigir a un archivo | La salida tiene buffer. `export RCUTILS_LOGGING_BUFFERED_STREAM=0 PYTHONUNBUFFERED=1` |
+| La orientación sale "no válida" en RViz | Cuaternión `(0, 0, 0, 0)`. La identidad es `w = 1.0` |
+
+## Red y entorno
+
+```bash
+echo $ROS_DISTRO $ROS_DOMAIN_ID $RMW_IMPLEMENTATION
+export ROS_DOMAIN_ID=42          # aislarte de otros robots o candidatos en la misma red (0 a 101)
+export ROS_LOCALHOST_ONLY=1      # Humble: no salir de tu máquina (en Jazzy: ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST)
+ros2 daemon stop                 # si ros2 topic list da resultados viejos o errores raros
+```
+
+Si en `ros2 topic list` aparecen topics que no son tuyos, hay otra máquina con el mismo `ROS_DOMAIN_ID` en la red.
+
+## Simulación y rosbag: `use_sim_time`
+
+```bash
+ros2 bag play bag/ --clock --loop                                # publica /clock con el tiempo del bag
+ros2 run pkg nodo --ros-args -p use_sim_time:=true               # el nodo usa /clock
+```
+
+Con Gazebo o con un bag reproducido con `--clock`, **todos** los nodos necesitan `use_sim_time:=true`. Si no, TF falla con "extrapolation into the future/past" porque mezcla relojes.
+
+## Imágenes comprimidas
+
+Si la cámara solo publica `/camera/image_raw/compressed` (`sensor_msgs/CompressedImage`):
+
+```python
+frame = self.bridge.compressed_imgmsg_to_cv2(msg, "bgr8")
+# o sin cv_bridge:
+frame = cv2.imdecode(np.frombuffer(msg.data, np.uint8), cv2.IMREAD_COLOR)
+```
+
+Para pasarla a una imagen normal sin código: `ros2 run image_transport republish compressed raw --ros-args -r in/compressed:=/camera/image_raw/compressed -r out:=/camera/image_decompressed`.
 
 ## Mensajes útiles
 

@@ -1,8 +1,11 @@
-# Loaded by pipeline.launch.py. Change values here, rebuild (or use --symlink-install) and relaunch.
+# Loaded by the launch files. Change values here and relaunch (with --symlink-install no rebuild needed).
+# Live changes without relaunch: ros2 param set /<node> <name> <value>
+# Top level key = node name. ros__parameters (two underscores) is mandatory.
 image_publisher:
   ros__parameters:
     rate_hz: 10.0
     frame_id: camera_optical_frame
+    fx: 600.0
 
 detector:
   ros__parameters:
@@ -13,10 +16,31 @@ detector:
 planner:
   ros__parameters:
     # 4 image corners of the work area (pixels) and the same corners in meters.
-    # Leave as [0.0] to use meters_per_pixel instead.
+    # Leave as [0.0] to use meters_per_pixel instead. Read once at startup.
     pixel_points: [0.0]
     world_points: [0.0]
     meters_per_pixel: 0.001
     robot_origin: [0.0, 0.0]
     world_frame: base_link
     smoothing_alpha: 0.4
+
+aruco_pose:
+  ros__parameters:
+    marker_size: 0.1          # side of the black square in meters (without the white border)
+    dictionary: DICT_4X4_50
+    target_frame: base_link
+
+follower:
+  ros__parameters:
+    target_label: red
+    image_width: 640
+    target_area: 6000.0
+    control_hz: 20.0
+    lost_timeout: 0.5
+
+rgbd_locator:
+  ros__parameters:
+    colors: ["red", "green", "blue"]
+    min_area: 300.0
+    target_frame: base_link
+    slop: 0.05

@@ -2,6 +2,7 @@
 
 Subscribes:  /detections (geometry_msgs/PoseArray, pixel coords)
 Publishes:   /target (geometry_msgs/PointStamped, world coords on the work plane)
+             /target_marker (visualization_msgs/Marker, a sphere to see the target in RViz)
 
 Pixel to world uses a homography from 4 reference points (pixel_points and
 world_points, flattened as [u1, v1, u2, v2, ...]). Without them it falls back
@@ -13,6 +14,8 @@ import numpy as np
 import rclpy
 from geometry_msgs.msg import PointStamped, PoseArray
 from rclpy.node import Node
+from rclpy.executors import ExternalShutdownException
+from visualization_msgs.msg import Marker
 
 from .algo import ExpFilter, nearest_first
 from .vision import pixel_to_plane, plane_homography
@@ -32,6 +35,7 @@ class Planner(Node):
         self.filter = ExpFilter(float(self.get_parameter("smoothing_alpha").value))
         self.sub = self.create_subscription(PoseArray, "/detections", self.on_detections, 10)
         self.pub = self.create_publisher(PointStamped, "/target", 10)
+        self.marker_pub = self.create_publisher(Marker, "/target_marker", 10)
 
     def _load_homography(self):
         px = list(self.get_parameter("pixel_points").value)
@@ -61,6 +65,20 @@ class Planner(Node):
         out.header.frame_id = str(self.get_parameter("world_frame").value)
         out.point.x, out.point.y, out.point.z = float(x), float(y), 0.0
         self.pub.publish(out)
+        self.marker_pub.publish(self.make_marker(out))
+
+    @staticmethod
+    def make_marker(point: PointStamped) -> Marker:
+        """Sphere at the target. In RViz: Add > By topic > /target_marker, Fixed Frame = world_frame."""
+        m = Marker()
+        m.header = point.header
+        m.ns, m.id = "target", 0                  # same ns + id replaces the previous marker
+        m.type, m.action = Marker.SPHERE, Marker.ADD
+        m.pose.position = point.point
+        m.pose.orientation.w = 1.0                # valid quaternion, never all zeros
+        m.scale.x = m.scale.y = m.scale.z = 0.05  # meters
+        m.color.r, m.color.g, m.color.b, m.color.a = 1.0, 0.3, 0.0, 1.0   # a = 0 is invisible
+        return m
 
 
 def main():
@@ -68,11 +86,11 @@ def main():
     node = Planner()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):  # Ctrl+C or SIGTERM
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

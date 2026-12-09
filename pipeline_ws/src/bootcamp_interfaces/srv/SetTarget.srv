@@ -1,0 +1,5 @@
+# Change what the follower is chasing.
+string label        # color to follow, for example "red"
+---
+bool success
+string message

@@ -2,6 +2,7 @@
 
 Subscribes:  /camera/image_raw (sensor_msgs/Image)
 Publishes:   /detections (geometry_msgs/PoseArray, pixel coords in position.x/y, area in position.z)
+             /blobs (bootcamp_interfaces/BlobArray, same data with label and angle: custom message example)
              /detector/debug_image (sensor_msgs/Image)
 
 Parameters (changeable live with `ros2 param set /detector <name> <value>`):
@@ -9,10 +10,12 @@ Parameters (changeable live with `ros2 param set /detector <name> <value>`):
 """
 
 import rclpy
+from bootcamp_interfaces.msg import Blob, BlobArray
 from cv_bridge import CvBridge
 from geometry_msgs.msg import Pose, PoseArray
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
+from rclpy.executors import ExternalShutdownException
 from sensor_msgs.msg import Image
 
 from .vision import detect_colors, draw_detections
@@ -29,6 +32,7 @@ class Detector(Node):
         self.bridge = CvBridge()
         self.sub = self.create_subscription(Image, "/camera/image_raw", self.on_image, qos)
         self.pub = self.create_publisher(PoseArray, "/detections", 10)
+        self.blob_pub = self.create_publisher(BlobArray, "/blobs", 10)
         self.debug_pub = self.create_publisher(Image, "/detector/debug_image", 10)
 
     def on_image(self, msg: Image):
@@ -46,6 +50,11 @@ class Detector(Node):
             out.poses.append(p)
         self.pub.publish(out)
 
+        blobs = BlobArray(header=msg.header)
+        blobs.blobs = [Blob(label=d.label, cx=float(d.cx), cy=float(d.cy), area=float(d.area), angle=float(d.angle))
+                       for d in dets]
+        self.blob_pub.publish(blobs)
+
         debug = self.bridge.cv2_to_imgmsg(draw_detections(frame, dets), encoding="bgr8")
         debug.header = msg.header
         self.debug_pub.publish(debug)
@@ -57,11 +66,11 @@ def main():
     node = Detector()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):  # Ctrl+C or SIGTERM
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

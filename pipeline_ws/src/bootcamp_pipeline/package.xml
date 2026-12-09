@@ -3,7 +3,7 @@
 <package format="3">
   <name>bootcamp_pipeline</name>
   <version>0.1.0</version>
-  <description>Reference pipeline: image source, color detector and target planner.</description>
+  <description>Reference nodes: fake camera, color detector, planner, ArUco pose, follower, RGBD locator.</description>
   <maintainer email="paumontagut@users.noreply.github.com">Pau Montagut</maintainer>
   <license>MIT</license>
 
@@ -12,6 +12,11 @@
   <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>
   <depend>cv_bridge</depend>
+  <depend>visualization_msgs</depend>
+  <depend>tf2_ros</depend>
+  <depend>tf2_geometry_msgs</depend>
+  <depend>message_filters</depend>
+  <depend>bootcamp_interfaces</depend>
   <exec_depend>python3-opencv</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>launch</exec_depend>

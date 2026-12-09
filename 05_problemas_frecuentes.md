@@ -24,6 +24,36 @@
 | El nodo va lento o se queda atrás | Procesar imágenes grandes en cada frame | Reducir tamaño (`cv2.resize`), procesar 1 de cada N frames, cola de 1 |
 | El launch no encuentra el archivo | Launch o config no instalados en `setup.py` | Añadir `data_files` y recompilar |
 | `colcon build` falla sin motivo claro | Restos de compilaciones antiguas | `rm -rf build install log` y compilar de nuevo |
+| `colcon build` falla con `Invalid email ... for person` | Email de `<maintainer>` no válido en `package.xml` (por ejemplo `a@b.c`) | Poner uno con dominio real (`tu@example.com`) |
+| Pose con orientación inválida o RViz no la pinta | Cuaternión `(0, 0, 0, 0)` | `orientation.w = 1.0` para la identidad |
+| Pose girada 90° o con los ejes cambiados | Mezclar frame óptico (z delante) y `camera_link` (x delante) | Publicar el TF `camera_link → camera_optical_frame` y transformar con TF2, no a mano |
+| ArUco: `module 'cv2.aruco' has no attribute 'ArucoDetector'` | OpenCV menor que 4.7 (Humble trae 4.5.4) | `cv2.aruco.detectMarkers(gray, dict, parameters=cv2.aruco.DetectorParameters_create())`, o `detect_aruco()` de `vision_utils.py` |
+| ArUco detecta pero `ids` es `None` siempre | Diccionario equivocado | Probar `DICT_4X4_50`, `5X5_100`, `6X6_250`, `APRILTAG_36h11`, o preguntar |
+| PnP da distancia absurda o rotación de 180° | Orden de esquinas de `obj` distinto del de ArUco (TL, TR, BR, BL) | `marker_object_points()` de `vision_utils.py` |
+| Nodo muere con `LinAlgError: Eigenvalues did not converge` al transformar una pose | La pose trae NaN (por ejemplo `IPPE_SQUARE` con el marcador de frente) | Comprobar `np.isfinite` antes de publicar. `marker_pose()` ya lo hace |
+| El robot oscila alrededor del objetivo | Ganancia alta o sin zona muerta | Bajar Kp, saturar, añadir zona muerta |
+| La detección parpadea | Umbral justo o cambios de luz | Histéresis + confirmación de N frames |
+| El robot sigue moviéndose al perder el objeto | Sin watchdog | Timer que publica `Twist()` si no hay detección en 0,5 s |
+| Un nodo muere sin que se vea por qué | Excepción en un callback | Mirar la salida del launch (`output="screen"`), envolver PnP y TF en `try` |
+| TF: `extrapolation into the future` o `past` | Mezcla de relojes (sim y real) o stamps viejos | `use_sim_time` igual en todos los nodos, `Time()` para "el último" |
+| `AttributeError: handle cannot be modified` | Usar `self.handle` en un nodo (nombre reservado) | Renombrar a `goal_handle` (ver lista completa en 02) |
+| `AssertionError: The 'x' field must be of type 'float'` | `int` o `np.float32` en un campo `float64` | `float(v)` |
+| `InvalidParameterTypeException ... expecting type 'DOUBLE'` | En el yaml `300` en vez de `300.0` | Escribir el número con decimal |
+| Traza con `ExternalShutdownException` al cerrar | SIGTERM (`ros2 launch`, `timeout`) en Humble | `except (KeyboardInterrupt, ExternalShutdownException)` + `rclpy.try_shutdown()` |
+| `read_points_numpy(..., uvs=[(u, v)])` da `ValueError` | En Humble `uvs` son índices planos | `reshape(height, width, 3)[v, u]` |
+
+## Secuencia de diagnóstico (en este orden, menos de un minuto)
+
+```bash
+ros2 topic list -t                          # ¿existe el topic y con qué tipo?
+ros2 topic hz /camera/image_raw             # ¿llegan mensajes y a qué ritmo?
+ros2 topic info /camera/image_raw -v        # ¿quién publica, quién escucha y con qué QoS?
+ros2 topic echo /detections --once          # ¿qué contiene de verdad?
+ros2 node info /detector                    # ¿a qué está conectado mi nodo?
+ros2 run tf2_ros tf2_echo base_link camera_optical_frame   # ¿existe la transformación?
+```
+
+Bisección por eslabones: ¿llega la imagen? → ¿la imagen de debug dibuja bien la detección? → ¿la pose tiene sentido (signo, unidades, frame)? → ¿se publica el comando? → ¿el robot lo obedece? Di en voz alta qué eslabón falla.
 
 ## Si nada funciona
 
