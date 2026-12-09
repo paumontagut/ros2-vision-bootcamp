@@ -1,0 +1,22 @@
+# Loaded by pipeline.launch.py. Change values here, rebuild (or use --symlink-install) and relaunch.
+image_publisher:
+  ros__parameters:
+    rate_hz: 10.0
+    frame_id: camera_optical_frame
+
+detector:
+  ros__parameters:
+    colors: ["red", "green", "blue"]
+    min_area: 300.0
+    use_sensor_qos: true    # best effort subscriber: receives from both reliable and best effort publishers
+
+planner:
+  ros__parameters:
+    # 4 image corners of the work area (pixels) and the same corners in meters.
+    # Leave as [0.0] to use meters_per_pixel instead.
+    pixel_points: [0.0]
+    world_points: [0.0]
+    meters_per_pixel: 0.001
+    robot_origin: [0.0, 0.0]
+    world_frame: base_link
+    smoothing_alpha: 0.4
