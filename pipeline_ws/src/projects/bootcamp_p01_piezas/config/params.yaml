@@ -1,0 +1,14 @@
+pieces_locator:
+  ros__parameters:
+    colors: [red, green, blue, yellow, orange]   # HSV ranges from bootcamp_pipeline.vision.HSV_RANGES
+    min_area: 150.0                # px, smaller blobs are noise
+    method: homography             # homography | pinhole
+    height_correction: true        # locate the top face at z = piece_height (parallax correction)
+    piece_height: 0.04             # m
+    order: greedy                  # nearest | greedy | color | greedy_2opt
+    color_priority: [red, green, blue, yellow, orange]
+    start: [0.0, 0.0]              # m, where the gripper starts (base_link)
+    # Reference marks on the table, in base_link meters, in image order TL, TR, BR, BL
+    marks_world: [0.75, 0.45, 0.75, -0.45, 0.05, -0.45, 0.05, 0.45]
+    recalibrate: true              # recompute the homography every frame the 4 marks are seen
+    base_frame: base_link

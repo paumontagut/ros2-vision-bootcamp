@@ -1,0 +1,30 @@
+# Project 01: colored pieces on a table seen from above.
+# Fixed camera 1.0 m high looking straight down (pitch 90 degrees), same as the "table" world.
+# The robot never moves, so base_link is the table origin and the arm base.
+# Image orientation: up in the image = +x (away from the robot), right in the image = -y.
+#
+# Four flat black marks (3 cm, 1 mm thick) at known positions are the reference points
+# of the homography. Pieces are 4 cm tall. Realistic traps on purpose:
+#   * b1 and b2: two blue pieces touching (one blob if you do nothing)
+#   * g2: green piece half outside the image (its centroid is wrong, must be flagged)
+floor: plain
+camera: {width: 640, height: 480, fx: 550.0, fy: 550.0, mount_x: 0.40, mount_z: 1.00, pitch: 1.5708}
+robot: {x: 0.0, y: 0.0, yaw: 0.0}
+objects:
+  # reference marks, order TL, TR, BR, BL as seen in the image
+  - {name: mark_tl, kind: box, x: 0.75, y: 0.45,  size: [0.03, 0.03, 0.001], color: black}
+  - {name: mark_tr, kind: box, x: 0.75, y: -0.45, size: [0.03, 0.03, 0.001], color: black}
+  - {name: mark_br, kind: box, x: 0.05, y: -0.45, size: [0.03, 0.03, 0.001], color: black}
+  - {name: mark_bl, kind: box, x: 0.05, y: 0.45,  size: [0.03, 0.03, 0.001], color: black}
+  # pieces (all 4 cm tall)
+  - {name: r1, kind: box, x: 0.25, y: 0.15,  yaw: 0.4, size: [0.06, 0.06, 0.04], color: red}
+  - {name: r2, kind: box, x: 0.62, y: 0.28,  yaw: 0.2, size: [0.06, 0.06, 0.04], color: red}
+  - {name: r3, kind: box, x: 0.70, y: -0.02, yaw: 0.9, size: [0.05, 0.05, 0.04], color: red}
+  - {name: g1, kind: box, x: 0.35, y: -0.05, yaw: 1.0, size: [0.05, 0.05, 0.04], color: green}
+  - {name: g2, kind: box, x: 0.48, y: 0.575, yaw: 0.3, size: [0.06, 0.06, 0.04], color: green}
+  - {name: b1, kind: box, x: 0.20, y: -0.30, yaw: 0.0, size: [0.06, 0.06, 0.04], color: blue}
+  - {name: b2, kind: box, x: 0.266, y: -0.335, yaw: 0.6, size: [0.06, 0.06, 0.04], color: blue}
+  - {name: b3, kind: box, x: 0.52, y: -0.22, yaw: 0.0, size: [0.08, 0.05, 0.04], color: blue}
+  - {name: y1, kind: box, x: 0.45, y: 0.10,  yaw: 0.7, size: [0.07, 0.04, 0.04], color: yellow}
+  - {name: y2, kind: box, x: 0.14, y: 0.36,  yaw: -0.3, size: [0.05, 0.05, 0.04], color: yellow}
+  - {name: o1, kind: box, x: 0.66, y: -0.40, yaw: 0.5, size: [0.06, 0.04, 0.04], color: orange}
