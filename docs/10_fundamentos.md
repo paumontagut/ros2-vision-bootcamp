@@ -76,6 +76,7 @@ Tres reglas que resuelven casi todo:
 3. **Inversa**: `T_b_a = T_a_b⁻¹ = | Rᵀ  -Rᵀt |`. No uses `np.linalg.inv` a ciegas, esta fórmula es exacta.
 
 ```python
+import math
 from algo_utils import make_transform, invert_transform, apply_transform, rot_z
 T_odom_base = make_transform(rot_z(math.radians(35)), [1.5, 1.0, 0.0])
 p_odom = apply_transform(T_odom_base, [1.2, 0.4, 0.0])        # → [2.25, 2.02, 0.0]
@@ -86,7 +87,7 @@ En ROS **no haces esto a mano**. TF2 compone la cadena por ti (sección 4). Pero
 
 ## 3. Rotaciones: Euler, matrices y cuaterniones
 
-Hay tres formas de escribir una orientación:
+Hay cuatro formas habituales de escribir una orientación:
 
 | Forma | Qué es | Para qué |
 | --- | --- | --- |
@@ -177,7 +178,7 @@ Fíjate en el panel 3. El punto estimado cae en la **cara visible** del objeto, 
 ```python
 H = plane_homography(pixel_pts, world_pts)       # 4+ pares (u, v) ↔ (X, Y)
 X, Y = pixel_to_plane(H, u, v)
-top = cv2.warpPerspective(img, H_pix2pix, (w, h))
+top = cv2.warpPerspective(img, H_pix2pix, (w, h))  # H_pix2pix: otra homografía, de píxeles de la imagen a píxeles de la vista cenital
 ```
 
 Mira la imagen de la derecha. Las cajas tienen 2 cm de alto y aun así salen "tumbadas" en la vista cenital. **La homografía solo es exacta para puntos del plano.** Para cajas altas mide la base, o corrige con la altura.

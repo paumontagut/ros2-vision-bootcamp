@@ -64,6 +64,9 @@ def fig_frames():
     ax.set_xlim(-0.1, 0.9)
     ax.set_ylim(-0.4, 0.4)
     ax.set_zlim(0, 0.7)
+    ax.set_xticks([0.0, 0.4, 0.8])
+    ax.set_yticks([-0.4, 0.0, 0.4])
+    ax.set_zticks([0.0, 0.3, 0.6])
     ax.set_xlabel("x (m)")
     ax.set_ylabel("y (m)")
     ax.set_zlabel("z (m)")
@@ -381,7 +384,7 @@ def fig_pid():
     ax.set_xlabel("tiempo (s)")
     ax.set_ylabel("salida")
     ax.set_title("P se queda corto (error fijo). La I lo elimina, también tras una perturbación")
-    ax.legend(loc="lower right", fontsize=9)
+    ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize=9)
     ax.grid(alpha=0.3)
     save(fig, "fig_pid.png")
 

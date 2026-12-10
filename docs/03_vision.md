@@ -130,8 +130,10 @@ Y = (v - cy) / fy * Z
 ```python
 H, _ = cv2.findHomography(pixel_pts, world_pts)        # 4 o más pares
 world = cv2.perspectiveTransform(np.array([[[u, v]]], np.float32), H)[0, 0]
-top_view = cv2.warpPerspective(img, H_pix2pix, (W, H))  # vista cenital
+top_view = cv2.warpPerspective(img, H_pix2pix, (out_w, out_h))  # vista cenital de out_w x out_h píxeles
 ```
+
+`H` lleva píxeles a metros. Para dibujar la vista cenital hace falta otra homografía, `H_pix2pix`, calculada igual pero con `world_pts` pasados a píxeles de la imagen de salida (por ejemplo, metros × 1000 para 1 px por mm). No llames `H` a la altura de la imagen, porque pisas la homografía.
 
 **Escala simple**: si la cámara mira perpendicular al plano, `mm_por_pixel = medida_real / medida_en_pixeles`.
 

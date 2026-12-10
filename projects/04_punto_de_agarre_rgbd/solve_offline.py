@@ -370,7 +370,7 @@ def fig_noise(bgr, depth, depth_noisy, K, T, truth, params):
 def fig_mean_median(grid):
     fig, ax = plt.subplots(1, 3, figsize=(16, 4.6))
     configs = [(st, er) for st in ("mean", "median") for er in (0, 2, 4)]
-    labels = [f"{'media' if st == 'mean' else 'mediana'}\nerosión {er}px" for st, er in configs]
+    labels = [f"{'media' if st == 'mean' else 'mediana'}\nerosión\n{er} px" for st, er in configs]
     x = np.arange(len(configs))
     for a, metric, title in ((ax[0], "z_mm", "Error de altura |z| (mm)"),
                              (ax[1], "xy_mm", "Error de posición en x, y (mm)"),

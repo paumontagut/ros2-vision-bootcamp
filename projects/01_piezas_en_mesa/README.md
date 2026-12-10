@@ -250,6 +250,7 @@ python3 projects/01_piezas_en_mesa/test_piezas.py     # 14 tests
 Con ROS 2 Humble.
 
 ```bash
+export PYTHONNOUSERSITE=1                       # antes del source, en cada terminal
 cd pipeline_ws
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install --packages-up-to bootcamp_p01_piezas
@@ -260,7 +261,7 @@ ros2 launch bootcamp_p01_piezas pieces.launch.py method:=pinhole order:=color
 ros2 launch bootcamp_p01_piezas pieces.launch.py height_correction:=false noise:=8.0
 ```
 
-En otra terminal (con el mismo `source`).
+En otra terminal (desde `pipeline_ws`, con el `export` y los dos `source` de arriba).
 
 ```bash
 ros2 topic echo /pieces/poses --once            # 10 poses en base_link, la primera hacia (0.25, 0.15)

@@ -300,7 +300,8 @@ def fig_controllers(runs: dict):
         a.set_xlabel("x odom (m)")
         a.grid(alpha=0.3)
     ax[0].set_ylabel("y odom (m)")
-    ax[0].legend(fontsize=8, loc="center")
+    fig.legend(*ax[0].get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.5, 0.02),
+               ncol=4, fontsize=9)
     save(fig, "controladores_trayectoria.png")
 
 

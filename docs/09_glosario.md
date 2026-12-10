@@ -27,6 +27,11 @@ Para hablar con propiedad al explicar lo que haces.
 | Odometría | Estimación de la pose del robot integrando sus ruedas o IMU. Continua pero acumula error (deriva) |
 | Stamp | Instante de captura que lleva el `header` de un mensaje. Para una imagen, el de la foto, no el de llegada |
 | `map`, `odom`, `base_link` | Mundo fijo (sin deriva, con saltos) / odometría (continua, con deriva) / el robot |
+| `ROS_DOMAIN_ID` | Número (0 a 101) que separa grupos de nodos en la misma red. Solo se ven los que comparten el mismo |
+| `message_filters` / `slop` | Paquete para sincronizar varios topics por su stamp / margen de tiempo (en segundos) que se acepta entre ellos |
+| AMCL / SLAM | Localizarse en un mapa ya hecho / construir el mapa a la vez que te localizas. Los dos publican `map → odom` |
+| Nav2 / MoveIt | Pila de navegación de ROS 2 (acción `NavigateToPose`) / planificador de movimientos para brazos |
+| Gimbal lock | Pérdida de un grado de libertad en Euler cuando el pitch llega a ±90°. Los cuaterniones no lo tienen |
 | Static transform | TF que no cambia (montaje de la cámara), publicado una vez en `/tf_static` |
 | Cuaternión | Rotación como (x, y, z, w). Identidad (0, 0, 0, 1) |
 | Encoding | Formato de píxel de una imagen: `bgr8`, `rgb8`, `mono8`, `16UC1`, `32FC1` |
@@ -49,6 +54,9 @@ Para hablar con propiedad al explicar lo que haces.
 | IoU | Intersección sobre unión. Solape entre dos cajas, de 0 a 1 |
 | Visual servoing | Controlar el robot cerrando el lazo con el error medido en la imagen |
 | PID | Control proporcional, integral y derivativo |
+| Saturar | Limitar la salida de un controlador a un máximo (por ejemplo 0,2 m/s) |
+| Windup | La integral de un PI se acumula mientras la salida está saturada y luego provoca un sobrepaso. Se evita limitando la integral |
+| Sobrepaso | Pasarse del objetivo antes de estabilizarse |
 | Zona muerta | Ignorar errores pequeños para que el robot no tiemble |
 | Histéresis | Umbral de entrada distinto del de salida, para no parpadear |
 | Watchdog | Timer que para el sistema si una señal deja de llegar |
@@ -58,6 +66,7 @@ Para hablar con propiedad al explicar lo que haces.
 | Dijkstra | A* sin heurística. Mismo camino, explora más |
 | Rejilla de ocupación | Mapa en celdas libres u ocupadas (`nav_msgs/OccupancyGrid`) |
 | Inflado | Engordar los obstáculos con el radio del robot para planificar como si fuera un punto |
+| 2-opt | Mejora de una ruta que invierte tramos mientras la ruta se acorte |
 | Pure pursuit | Seguidor de caminos que persigue un punto a distancia fija por delante sobre el camino |
 | Lazo cerrado | Medir, calcular el error y corregir en cada ciclo (frente a lazo abierto, mandar y esperar) |
 | Tracking | Mantener la identidad (id) de cada objeto entre imágenes |

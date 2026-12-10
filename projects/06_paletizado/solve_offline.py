@@ -152,7 +152,7 @@ def step_measure():
 
     # figure: error per box and method
     ids = [m.id for m in calibrated]
-    labels = [f"B{i + 1:02d}\n{truth[i].size[2] * 100:.0f} cm" for i in ids]
+    labels = [f"B{i + 1:02d}\n{truth[i].size[2] * 100:.0f}\ncm" for i in ids]
     fig, axes = plt.subplots(1, 2, figsize=(14, 4.6))
     x = np.arange(len(ids))
     wbar = 0.27
