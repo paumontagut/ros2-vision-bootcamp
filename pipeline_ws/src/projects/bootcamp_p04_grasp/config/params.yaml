@@ -1,0 +1,14 @@
+# grasp_detector parameters. With --symlink-install, edit and relaunch (no rebuild).
+# Live: ros2 param set /grasp_detector erode_px 0
+grasp_detector:
+  ros__parameters:
+    target_frame: base_link
+    slop: 0.05                 # s, max stamp difference between color, depth and camera_info
+    colors: ["red", "orange", "yellow", "green", "blue"]
+    min_area_px: 150           # smaller top faces are ignored
+    depth_jump_m: 0.015        # depth step that separates boxes of different height
+    erode_px: 2                # erode the mask before depth statistics (edge pixels mix box and background)
+    statistic: median          # median or mean
+    refine_with_plane: true    # footprint from pixel rays cut with the plane z = height
+    gripper_max_m: 0.10        # max finger opening
+    clearance_m: 0.02          # extra opening (1 cm per finger)
