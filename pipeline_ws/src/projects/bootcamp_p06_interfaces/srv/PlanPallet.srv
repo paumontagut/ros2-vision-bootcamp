@@ -1,0 +1,16 @@
+# Plan where to put each box on the pallet.
+# Empty lengths/widths: use the last measurement received on /boxes/measured.
+float64[] lengths            # m, box footprint (any order of sides)
+float64[] widths
+string strategy ""           # fifo, greedy, bottom_left, random_search. Empty: node parameter
+bool allow_rotation true     # boxes may be turned 90 degrees
+float64 margin -1.0          # m, minimum gap between boxes. Negative: node parameter
+---
+bool success
+string message
+geometry_msgs/PoseArray placements   # box centers in the pallet frame, in the order the arm places them
+int32[] box_ids                      # input index (or measurement id) of each placement, same order
+float64[] placed_lengths             # m, size along the pallet x axis after rotation
+float64[] placed_widths              # m, size along the pallet y axis after rotation
+int32[] unplaced_ids                 # boxes that do not fit
+float64 occupancy                    # placed area / pallet area, 0-1

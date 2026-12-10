@@ -1,0 +1,22 @@
+box_measurer:
+  ros__parameters:
+    camera_height: 2.0       # m, camera to floor (world file). <= 0: estimate it from the depth image
+    min_height: 0.03         # m, anything lower is floor
+    min_area_px: 150
+    top_tolerance: 0.008     # m, pixels this close to the nearest depth belong to the top face
+    bias_px: 0.69            # px, size bias calibrated with a reference box (solve_offline.py, step 1)
+    method: corrected        # silhouette, top_floor or corrected
+
+pallet_planner:
+  ros__parameters:
+    pallet_size: [1.2, 0.8]          # m, EUR pallet
+    pallet_pose: [1.6, -1.95, 3.141592653589793]   # pallet corner in odom (x, y, yaw)
+    arm_xy: [0.6, -0.45]             # arm base in the pallet frame
+    strategy: random_search          # fifo, greedy, bottom_left, random_search
+    allow_rotation: true
+    margin: 0.01                     # m between boxes
+    size_safety: 0.003               # m added to each measured side (measurement error)
+    iterations: 200
+    seed: 0
+    auto_plan: true
+    frame_id: pallet

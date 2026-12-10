@@ -1,0 +1,20 @@
+# Palletizing input zone seen from above.
+# Fixed camera 2.0 m high looking straight down (pitch 90 degrees), 3.3 mm per pixel on the floor.
+# The robot never moves: base_link is the cell origin. Twelve boxes of different sizes and
+# heights wait in the input zone, rotated, not touching each other.
+floor: plain
+camera: {width: 960, height: 720, fx: 600.0, fy: 600.0, mount_x: 1.00, mount_z: 2.00, pitch: 1.5707963}
+robot: {x: 0.0, y: 0.0, yaw: 0.0}
+objects:
+  - {name: b01, kind: box, x: 0.38, y: -0.95, yaw: 0.30,  size: [0.40, 0.30, 0.25], color: red}
+  - {name: b02, kind: box, x: 0.45, y: -0.30, yaw: -0.20, size: [0.45, 0.30, 0.20], color: blue}
+  - {name: b03, kind: box, x: 0.45, y: 0.32,  yaw: 0.80,  size: [0.30, 0.20, 0.15], color: green}
+  - {name: b04, kind: box, x: 0.45, y: 0.95,  yaw: 0.00,  size: [0.35, 0.25, 0.30], color: yellow}
+  - {name: b05, kind: box, x: 1.07, y: -0.95, yaw: 0.50,  size: [0.40, 0.40, 0.35], color: orange}
+  - {name: b06, kind: box, x: 1.00, y: -0.32, yaw: -0.60, size: [0.25, 0.20, 0.10], color: white}
+  - {name: b07, kind: box, x: 1.00, y: 0.32,  yaw: 0.15,  size: [0.35, 0.25, 0.20], color: gray}
+  - {name: b08, kind: box, x: 1.00, y: 0.95,  yaw: 1.20,  size: [0.45, 0.20, 0.12], color: red}
+  - {name: b09, kind: box, x: 1.55, y: -0.95, yaw: -0.30, size: [0.30, 0.30, 0.25], color: blue}
+  - {name: b10, kind: box, x: 1.55, y: -0.30, yaw: 0.10,  size: [0.40, 0.35, 0.30], color: green}
+  - {name: b11, kind: box, x: 1.55, y: 0.32,  yaw: 0.90,  size: [0.20, 0.15, 0.10], color: yellow}
+  - {name: b12, kind: box, x: 1.55, y: 0.95,  yaw: -1.00, size: [0.30, 0.25, 0.18], color: black}
