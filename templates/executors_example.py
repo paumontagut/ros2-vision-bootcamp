@@ -36,6 +36,42 @@ Dos soluciones, las dos están aquí:
   1. call_async + add_done_callback. No se espera nunca. Vale con cualquier executor. Es la preferida.
   2. MultiThreadedExecutor + callbacks en grupos distintos. El timer espera el Future
      mientras otro hilo procesa la respuesta.
+
+Cómo funciona por dentro:
+  Executor. Es el que ejecuta los callbacks. En cada vuelta mira qué está listo (timers
+  vencidos, mensajes, respuestas de servicio) y llama a sus callbacks. rclpy.spin usa uno de
+  un solo hilo (SingleThreadedExecutor), así que hace las cosas de una en una.
+  MultiThreadedExecutor reparte los callbacks listos entre varios hilos.
+
+  Grupos de callbacks. Con varios hilos, el grupo decide qué puede solaparse.
+    MutuallyExclusiveCallbackGroup  nunca corren dos callbacks del grupo a la vez.
+    ReentrantCallbackGroup          sus callbacks pueden correr a la vez, incluso el mismo dos veces.
+  Si no indicas grupo, todo va al grupo por defecto del nodo, que es MutuallyExclusive. Por eso
+  con varios hilos pero sin grupos la opción 2 seguiría bloqueada: el timer que espera y la
+  respuesta que tiene que llegar estarían en el mismo grupo (probado en Humble, sale "timeout").
+
+  Flujo de la opción 2 en este archivo:
+    hilo A  fix_blocking_wait (grupo de timers) envía la petición y espera en el while.
+    hilo B  procesa la respuesta (grupo del cliente, que está libre) y completa el Future.
+    hilo A  ve future.done() y sigue.
+
+Por qué está escrito así y qué alternativas verás en otros sitios:
+
+  Hilo aparte que hace spin y llamadas síncronas desde main (muy habitual en clase):
+
+        threading.Thread(target=rclpy.spin, args=(node,), daemon=True).start()
+        resultado = node.cli.call(Trigger.Request())   # bloquea hasta la respuesta
+
+    Funciona porque el hilo de spin procesa la respuesta mientras main espera. Es cómodo para
+    scripts que hacen una secuencia de pasos, pero no sirve para llamar desde un callback.
+
+  Por qué preferimos la opción 1. No necesita hilos ni grupos, no puede bloquearse y es la
+  que usan los tutoriales oficiales. La opción 2 solo compensa si el código de después de la
+  llamada es largo y queda más claro escrito en línea.
+
+  Por qué hay que usar service_is_ready y no wait_for_service en los callbacks.
+    wait_for_service duerme en bucle hasta que aparece el servidor y mientras tanto ese
+    callback tiene ocupado su hilo. service_is_ready contesta al momento.
 """
 
 import time                                     # [EXTRA] solo para la espera activa de la opción 2

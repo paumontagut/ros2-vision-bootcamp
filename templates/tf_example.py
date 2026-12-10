@@ -38,6 +38,52 @@ Reglas:
   * Time() (cero) significa "la más reciente disponible". Usa el stamp del mensaje si los objetos se mueven.
   * Captura siempre TransformException. Al arrancar el árbol todavía no está completo.
   * Transforma el mensaje stamped entero (con su header), no números sueltos.
+
+Cómo funciona por dentro:
+  TF son dos topics normales con mensajes tf2_msgs/TFMessage (listas de TransformStamped).
+    /tf         transformaciones que cambian (odometría, articulaciones). Hay que republicarlas
+                todo el rato, cada una con su hora.
+    /tf_static  transformaciones fijas (dónde está atornillada la cámara). Se publican una vez
+                con QoS transient_local, que guarda el último mensaje para quien llegue tarde.
+  El Buffer junta todo en un árbol (cada frame tiene un solo padre) con historial de los
+  últimos 10 s. lookup_transform busca el camino entre los dos frames en el árbol, encadena
+  las transformaciones del camino e interpola en el tiempo pedido. Si falta un eslabón o la
+  hora pedida queda fuera del historial, lanza una TransformException.
+  El TransformListener es solo el suscriptor a esos dos topics que va llenando el Buffer, así
+  que solo recibe algo mientras el nodo gira (spin).
+
+  Flujo en este archivo:
+    __init__   publica los dos TF estáticos y crea Buffer y listener.
+    spin       el listener recibe /tf_static y llena el Buffer.
+    on_timer   cada segundo, lookup_transform y buffer.transform. Los primeros ticks pueden
+               fallar porque el Buffer aún está vacío, por eso el try.
+
+Por qué está escrito así y qué alternativas verás en otros sitios:
+
+  TF estático desde código (lo que usamos) frente a la herramienta de terminal o de launch:
+
+        ros2 run tf2_ros static_transform_publisher --x 0.1 --z 0.5 --pitch 0.3 \\
+            --frame-id base_link --child-frame-id camera_link
+
+    En Humble cada opción va con nombre (--x, --y, --z, --roll, --pitch, --yaw, --frame-id,
+    --child-frame-id) y las que no pongas valen 0. La forma antigua, que verás en muchos
+    tutoriales, es posicional "x y z yaw pitch roll padre hijo". Ojo, el orden es yaw pitch
+    roll, al revés de lo habitual. En Humble todavía funciona pero avisa de que está obsoleta.
+    En un robot real lo normal es que los TF fijos salgan del URDF con robot_state_publisher.
+
+  euler_to_quaternion propia frente a tf_transformations.quaternion_from_euler.
+    Muchos tutoriales usan el paquete tf_transformations, que no viene con ROS 2 y hay que
+    instalar aparte. El tutorial oficial de TF2 en Python también define su propia función.
+
+  buffer.transform(mensaje, frame) frente a hacer las cuentas a mano.
+    La alternativa es pedir el TransformStamped con lookup_transform y aplicarlo con
+    tf2_geometry_msgs.do_transform_point(p, t). buffer.transform hace las dos cosas y además
+    usa el frame y la hora del header del mensaje, así no se mezclan frames por error.
+
+  Time() frente a la hora del mensaje.
+    Time() pide la última transformación disponible, cómodo para TF estáticos. Para algo que se
+    mueve (una detección en una imagen) usa el stamp de la imagen, para ver dónde estaba el
+    robot cuando se tomó la foto.
 """
 
 import math                                     # [EXTRA] senos y cosenos para el cuaternión

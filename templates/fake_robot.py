@@ -28,6 +28,50 @@ Probar:    ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0
            ros2 topic echo /odom --once
            ros2 run tf2_ros tf2_echo odom base_link
            rviz2  (Fixed Frame = odom, añade TF)
+
+Qué entra y qué sale:
+  Suscribe   /cmd_vel  (geometry_msgs/Twist)  velocidad pedida, solo linear.x y angular.z.
+  Publica    /odom     (nav_msgs/Odometry)    pose y velocidad integradas.
+  Publica    TF odom a base_link en /tf, a rate_hz.
+  Parámetros rate_hz (Hz de integración) y cmd_timeout (s sin órdenes antes de pararse).
+
+Qué hace cada comando de prueba:
+  ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2}, angular: {z: 0.5}}"
+      Publica sin parar a 10 Hz (-r 10). Argumentos en orden: topic, tipo y mensaje en YAML.
+      Los campos que no pones valen 0. Hay que repetirlo porque el watchdog para el robot
+      si pasa más de cmd_timeout sin recibir nada.
+  ros2 topic echo /odom --once
+      Imprime un solo mensaje de /odom y termina.
+  ros2 run tf2_ros tf2_echo odom base_link
+      Imprime cada segundo dónde está base_link visto desde odom (primero el frame de
+      referencia, luego el que quieres localizar).
+  rviz2
+      Visualizador. Fixed Frame es el frame desde el que se dibuja todo.
+
+Cómo funciona por dentro (flujo de ejecución):
+  on_cmd   cada vez que llega un Twist, guarda v y w y apunta la hora.
+  step     el timer lo llama rate_hz veces por segundo. Comprueba el watchdog, avanza la pose
+           un paso dt con el modelo uniciclo y publica la misma pose como TF y como /odom.
+  Los dos callbacks corren en el mismo hilo (rclpy.spin), así que no hace falta proteger
+  self.v ni self.w con locks.
+
+Por qué está escrito así y qué alternativas verás en otros sitios:
+
+  TF y /odom a la vez. Son dos consumidores distintos. TF lo usan rviz y cualquier
+  lookup_transform. /odom lo usan los nodos que quieren la velocidad o la covarianza (Nav2,
+  robot_localization). Los drivers reales y el plugin diff_drive de Gazebo suelen
+  publicar los dos.
+
+  Frames odom y base_link. Son los nombres de la convención REP 105. odom es un frame fijo
+  que nace donde arranca el robot y base_link va pegado al robot. Por encima suele haber
+  map, que publica el localizador (AMCL, SLAM).
+
+  Watchdog. Si el nodo que manda /cmd_vel se cuelga, el último comando se quedaría aplicado
+  para siempre. Pararse sin órdenes recientes es lo que hacen los controladores reales
+  (por ejemplo diff_drive_controller de ros2_control, con su parámetro cmd_vel_timeout).
+
+  En un robot real, este nodo lo sustituye el controlador de la base (ros2_control) o el
+  plugin del simulador. Aquí existe para cerrar el lazo sin nada de eso.
 """
 
 import math                                     # [BASE] cos, sin y pi para integrar la pose

@@ -20,12 +20,85 @@ Ejecutar:  ros2 launch ./launch_reference.launch.py               (un launch se 
            ros2 launch ./launch_reference.launch.py ns:=robot1 use_fake_camera:=false
            ros2 launch ./launch_reference.launch.py --show-args    (lista los argumentos)
 
-Dentro de un paquete, ponlo en launch/ e instálalo desde setup.py (data_files)
-o CMakeLists.txt (install(DIRECTORY launch ...)). Luego, ros2 launch <pkg> <archivo>.
+Qué hace cada comando:
+  ros2 launch ./archivo.launch.py
+      Lanza el archivo por su ruta. No hace falta paquete ni compilar.
+  ros2 launch ./archivo.launch.py ns:=robot1 use_fake_camera:=false
+      nombre:=valor da valor a un argumento declarado con DeclareLaunchArgument. Si no lo das,
+      se usa su default_value.
+  ros2 launch ./archivo.launch.py --show-args
+      Lista los argumentos con su descripción y valor por defecto, sin lanzar nada.
+  ros2 launch <paquete> <archivo>
+      La forma habitual, una vez instalado. Busca <archivo> en cualquier carpeta dentro de
+      install/<paquete>/share/<paquete>/ (por eso lo normal es instalarlo en share/<paquete>/launch).
 
-Ojo, este archivo solo DESCRIBE lo que hay que lanzar. Nada se ejecuta al construir la
-lista. Las sustituciones (LaunchConfiguration, PathJoinSubstitution...) se resuelven
-después, cuando ros2 launch la procesa. Por eso no puedes hacer un if de Python con ellas.
+Instalarlo dentro de un paquete Python (setup.py):
+
+    from glob import glob
+    import os
+    data_files=[
+        ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
+        ("share/" + package_name, ["package.xml"]),
+        (os.path.join("share", package_name, "launch"), glob("launch/*.launch.py")),
+    ],
+
+  data_files es una lista de pares (carpeta destino, [archivos origen]). colcon build copia
+  cada archivo a install/<paquete>/<carpeta destino>/. La tercera línea deja los launch en
+  install/<paquete>/share/<paquete>/launch, que es donde mira `ros2 launch <paquete> ...`.
+  Si la olvidas, sale el error exacto
+      file 'x.launch.py' was not found in the share directory of package '<paquete>' which is at '...'
+  glob("launch/*.launch.py") recoge todos los launch de la carpeta, así un archivo nuevo se
+  instala solo sin tocar setup.py. os.path.join arma la ruta con el separador correcto.
+  Las dos primeras líneas las genera `ros2 pkg create` y son obligatorias. La de resource/
+  instala un archivo vacío con el nombre del paquete en el "ament index", que es el registro
+  donde ROS 2 busca qué paquetes hay instalados. Sin él, ros2 run y ros2 launch dicen
+  "Package '<paquete>' not found". La de package.xml instala la descripción del paquete.
+  Ojo, sin --symlink-install los launch se COPIAN, así que tras editarlos hay que volver a
+  compilar. Con `colcon build --symlink-install` se instalan como enlaces y basta con guardar.
+
+En un paquete C++ (CMakeLists.txt) es una línea:
+    install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
+
+Cómo funciona por dentro:
+  Este archivo solo DESCRIBE lo que hay que lanzar. ros2 launch importa el archivo, llama a
+  generate_launch_description(), recibe la lista de acciones y luego las procesa una a una.
+  Las sustituciones (LaunchConfiguration, PathJoinSubstitution, FindPackageShare...) son
+  "valores pendientes" que se resuelven en ese momento, cuando ya se conocen los argumentos.
+  Por eso no puedes hacer un if de Python con ellas (dentro de la función todavía no valen
+  nada) y se usan condition=IfCondition(...) o PythonExpression.
+
+  DeclareLaunchArgument y LaunchConfiguration van en pareja. La primera declara el argumento
+  (nombre, valor por defecto y descripción para --show-args). La segunda lee su valor. Si lees
+  con LaunchConfiguration un nombre que nadie declaró ni pasó, falla con
+      launch configuration 'nombre' does not exist
+
+Por qué está escrito así y qué alternativas verás en otros sitios:
+
+  FindPackageShare + PathJoinSubstitution (lo que usamos) frente a get_package_share_directory.
+    En muchos tutoriales verás la forma de Python directo:
+
+        from ament_index_python.packages import get_package_share_directory
+        params_file = os.path.join(get_package_share_directory("bootcamp_pipeline"), "config", "params.yaml")
+
+    Hace lo mismo, pero se ejecuta en el momento en que se carga el archivo. Si el paquete
+    no está instalado, falla incluso con --show-args. La versión con sustituciones se
+    resuelve al lanzar y puede mezclarse con argumentos (por ejemplo el nombre del paquete
+    como LaunchConfiguration). Las dos son correctas.
+
+  Launch en Python (lo que usamos) frente a XML o YAML.
+    ROS 2 acepta los tres. Python es el más usado en la documentación y el único que permite
+    lógica propia. XML es más corto y se parece a ROS 1. El nodo de abajo en XML sería
+
+        <launch>
+          <arg name="rate_hz" default="10.0"/>
+          <node pkg="bootcamp_pipeline" exec="detector" name="detector" output="screen">
+            <param name="rate_hz" value="$(var rate_hz)"/>
+          </node>
+        </launch>
+
+  output="screen". Sin él (el valor por defecto es "log") lo que el proceso escribe en stdout,
+  por ejemplo un print, solo va al archivo de log en ~/.ros/log. stderr, que es donde van por
+  defecto los mensajes de get_logger(), sí sale en pantalla. Con "screen" ves los dos.
 """
 
 from launch import LaunchDescription            # [BASE] la lista de acciones que devuelve el archivo

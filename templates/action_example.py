@@ -51,6 +51,55 @@ Una acción es una tarea larga con objetivo (goal), avisos de progreso (feedback
 resultado final (result) y la opción de cancelarla. El mismo patrón de cliente sirve
 para Nav2 (nav2_msgs/action/NavigateToPose en /navigate_to_pose) o MoveIt. Solo
 cambian el tipo de acción, el nombre y los campos del objetivo.
+
+Qué hace cada comando:
+  python3 action_example.py server|client [cancel]
+      El primer argumento elige la parte. "cancel" hace que el cliente cancele tras el primer feedback.
+  ros2 action send_goal /fibonacci example_interfaces/action/Fibonacci "{order: 5}" --feedback
+      Argumentos en orden: nombre de la acción, tipo completo (paquete/action/Tipo) y el objetivo
+      en YAML. --feedback imprime también los mensajes de progreso (sin él solo sale el resultado).
+  Útiles también: `ros2 action list` y `ros2 action info /fibonacci` (quién sirve y quién usa la acción).
+
+Cómo funciona por dentro:
+  Una acción no es un mecanismo nuevo. Son 3 servicios y 2 topics ocultos con el mismo prefijo,
+  /fibonacci/_action/send_goal, cancel_goal y get_result (servicios) y feedback y status (topics).
+  ActionServer y ActionClient los crean y los manejan por ti. Puedes verlos con
+  `ros2 service list --include-hidden-services` y `ros2 topic list --include-hidden-topics`.
+
+  Flujo en el servidor:
+    1. Llega un objetivo por send_goal. rclpy llama a on_goal y, si devuelve ACCEPT, responde
+       "aceptado" al cliente.
+    2. rclpy lanza execute(goal_handle) como una tarea del executor.
+    3. execute publica feedback, mira is_cancel_requested y al final marca el estado
+       (succeed, canceled o abort) y devuelve el Result, que se envía por get_result.
+    4. Si llega una cancelación, rclpy llama a on_cancel. Aceptarla solo pone a True
+       is_cancel_requested. Es execute quien decide parar.
+
+  Flujo en el cliente (cadena de Futures, nada bloquea):
+    send_goal_async  luego  on_goal_response (aceptado o no)  luego  get_result_async
+    luego  on_result. Mientras tanto, cada feedback llama a on_feedback.
+
+  Por qué el servidor usa MultiThreadedExecutor.
+    execute se queda corriendo varios segundos (con time.sleep). Con rclpy.spin, de un solo
+    hilo, ese hilo está ocupado y la petición de cancelar no se atiende hasta que execute
+    termina, demasiado tarde. Con varios hilos, otro hilo atiende la cancelación. Probado en
+    Humble, con el executor de varios hilos la cancelación funciona incluso sin el grupo
+    reentrante, porque execute corre como tarea aparte. El grupo reentrante se pone para dejar
+    claro que esos callbacks pueden solaparse y no depender de ese detalle interno.
+
+Por qué está escrito así y qué alternativas verás en otros sitios:
+
+  Cadena de add_done_callback (lo que usamos, igual que el tutorial oficial de docs.ros.org)
+  frente a bloquear con spin_until_future_complete (la versión mínima de arriba). Bloquear
+  es más corto en un script, pero no sirve dentro de un callback.
+
+  send_goal() síncrono.
+    ActionClient también tiene send_goal(goal), que espera el resultado. Igual que call() en
+    servicios, necesita que otro hilo haga spin o se queda colgado.
+
+  Nav2.
+    nav2_simple_commander (la clase BasicNavigator, con goToPose) envuelve este mismo patrón.
+    Por debajo es un ActionClient de NavigateToPose.
 """
 
 import sys                                      # [EXTRA] para leer "server", "client" o "cancel" de la línea de comandos
@@ -59,11 +108,13 @@ import time                                     # [EXTRA] solo para simular trab
 import rclpy                                    # [BASE] la librería de ROS 2 para Python
 from example_interfaces.action import Fibonacci  # [BASE] el tipo de acción (define Goal, Feedback y Result)
 from rclpy.action import ActionClient, ActionServer, CancelResponse, GoalResponse  # [BASE] ActionClient y ActionServer. [TÍPICO] las respuestas
-from rclpy.callback_groups import ReentrantCallbackGroup  # [BUENA] para atender la cancelación mientras se ejecuta el objetivo
+from rclpy.callback_groups import ReentrantCallbackGroup  # [BUENA] deja explícito que los callbacks del servidor pueden solaparse
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor  # [BUENA] cierre limpio y varios hilos
 from rclpy.node import Node                     # [BASE] la clase de la que hereda todo nodo
 
 
+# El servidor registra la acción en __init__. on_goal, on_cancel y execute no los llamas tú,
+# los llama rclpy cuando llegan peticiones (ver el flujo en el docstring).
 class Server(Node):                             # [BASE] el servidor de acción vive dentro de un nodo
     def __init__(self):
         super().__init__("fibonacci_server")    # [BASE] nombre del nodo en `ros2 node list`
@@ -72,7 +123,8 @@ class Server(Node):                             # [BASE] el servidor de acción 
         #   goal_callback    decide si se acepta un objetivo (por defecto acepta todos)
         #   cancel_callback  decide si se acepta una cancelación (por defecto RECHAZA todas)
         #   callback_group   en qué grupo corren sus callbacks
-        # Reentrante + MultiThreadedExecutor: la petición de cancelar se atiende mientras execute sigue corriendo.
+        # Reentrante: sus callbacks pueden correr a la vez si hay varios hilos. Lo que de verdad permite
+        # cancelar mientras execute corre es el MultiThreadedExecutor de main() (ver el docstring).
         # Guardarlo en self es la convención. En rclpy el nodo ya guarda una referencia (en C++ sí es obligatorio).
         self.server = ActionServer(self, Fibonacci, "/fibonacci", execute_callback=self.execute,  # [BASE]
                                    goal_callback=self.on_goal,          # [TÍPICO] validar el objetivo
@@ -101,6 +153,8 @@ class Server(Node):                             # [BASE] el servidor de acción 
         return Fibonacci.Result(sequence=seq)   # [BASE] execute siempre devuelve un Result
 
 
+# El cliente no espera en ningún sitio. Cada paso registra la función del paso siguiente con
+# add_done_callback y vuelve. main() hace spin_once en bucle y así se van disparando.
 class Client(Node):                             # [BASE] el cliente también es un nodo
     def __init__(self, cancel: bool):
         super().__init__("fibonacci_client")    # [BASE]

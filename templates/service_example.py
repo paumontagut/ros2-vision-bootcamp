@@ -43,10 +43,51 @@ Ejecutar el cliente:   python3 service_example.py client
 Desde la terminal:     ros2 service call /capture std_srvs/srv/Trigger
                        ros2 service call /enable std_srvs/srv/SetBool "{data: false}"
 
+Qué hace cada comando:
+  python3 service_example.py server|client
+      El primer argumento elige qué parte arranca (lo lee main() en sys.argv).
+  ros2 service call /capture std_srvs/srv/Trigger
+      Argumentos en orden: nombre del servicio, tipo completo (paquete/srv/Tipo) y, opcional,
+      la petición en YAML. Trigger no lleva campos en la petición, por eso no hay tercer argumento.
+  ros2 service call /enable std_srvs/srv/SetBool "{data: false}"
+      Igual, con la petición en YAML. data es el único campo de SetBool.Request.
+  Útiles también: `ros2 service list` (servicios vivos) y `ros2 interface show std_srvs/srv/SetBool`
+  (campos de petición y respuesta, separados por una línea de tres guiones).
+
 Un servicio es una petición corta con respuesta. Nunca lo llames y esperes el
 resultado dentro de un callback con el executor de un solo hilo, porque se
 bloquea para siempre (el único hilo está esperando y nadie procesa la respuesta).
 Usa call_async + add_done_callback (como abajo) o mira executors_example.py.
+
+Cómo funciona por dentro (flujo de ejecución):
+  Servidor. create_service registra el servicio en el nodo. rclpy.spin espera. Cuando llega una
+  petición, el executor crea una respuesta vacía, llama a on_capture(request, response) y
+  envía lo que devuelvas al cliente que preguntó. Una petición a la vez (un solo hilo).
+  Cliente. call_async envía la petición y devuelve un Future, un objeto "promesa" que está
+  vacío hasta que llega la respuesta. La respuesta solo se procesa mientras alguien hace spin
+  (aquí, el bucle con spin_once de main). Al llegar, rclpy rellena el Future y llama a las
+  funciones registradas con add_done_callback (on_reply).
+
+Por qué está escrito así y qué alternativas verás en otros sitios:
+
+  call_async + add_done_callback (lo que usamos) frente a spin_until_future_complete.
+    El tutorial oficial de docs.ros.org hace esto, que bloquea hasta tener la respuesta:
+
+        future = self.cli.call_async(req)
+        rclpy.spin_until_future_complete(self, future)
+        return future.result()
+
+    Va bien en un script que pregunta una vez desde main(). Dentro de un callback no sirve.
+    Probado en Humble, no da error pero la respuesta no llega nunca (con timeout_sec vuelve
+    sin resultado y sin él se queda colgado). add_done_callback vale en los dos sitios.
+
+  call() síncrono.
+    self.cli.call(req) también existe y parece lo más cómodo, pero espera a que OTRO hilo
+    haga spin. Si nadie gira el nodo en paralelo, se queda colgado para siempre. La propia
+    documentación de rclpy avisa de que no se use dentro de un callback.
+
+  Por qué sys.argv[1:2] y no sys.argv[1].
+    Un slice nunca da IndexError. Sin argumentos vale [] y se arranca el cliente.
 """
 
 import sys                                      # [EXTRA] solo para leer "server" o "client" de la línea de comandos
@@ -57,6 +98,8 @@ from rclpy.executors import ExternalShutdownException   # [BUENA] para cerrar li
 from std_srvs.srv import SetBool, Trigger       # [BASE] el tipo de servicio (define los campos de petición y respuesta)
 
 
+# El servidor solo registra sus servicios en __init__. Después rclpy.spin (en main) espera
+# peticiones y llama a on_capture u on_enable según el servicio que pidan.
 class Server(Node):                             # [BASE] el servidor es un nodo normal
     def __init__(self):
         super().__init__("service_server")      # [BASE] nombre del nodo en `ros2 node list`
@@ -82,6 +125,8 @@ class Server(Node):                             # [BASE] el servidor es un nodo 
         return response                         # [BASE] igual que arriba, siempre devolver la respuesta
 
 
+# El cliente lanza la petición en __init__ y vuelve enseguida. La respuesta se procesa luego,
+# cuando main() hace spin_once, y entonces rclpy llama a on_reply, que pone done a True.
 class Client(Node):                             # [BASE] el cliente también es un nodo
     def __init__(self):
         super().__init__("service_client")      # [BASE]
@@ -89,6 +134,7 @@ class Client(Node):                             # [BASE] el cliente también es 
         self.cli = self.create_client(Trigger, "/capture")  # [BASE]
         self.done = False                       # [EXTRA] marca para que main() sepa cuándo terminar
         # wait_for_service(timeout_sec) espera a que exista el servidor y devuelve False si se agota el tiempo.
+        # Por dentro mira el grafo de ROS cada 0.25 s. No necesita spin, por eso vale aquí en __init__.
         if not self.cli.wait_for_service(timeout_sec=3.0):  # [BUENA] sin timeout_sec esperaría para siempre
             self.get_logger().error("service /capture not available")  # [BUENA] avisar en vez de colgarse
             self.done = True
