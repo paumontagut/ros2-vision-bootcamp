@@ -66,6 +66,7 @@ camera:                        # cámara montada en el robot
   mount_z: 0.30
   pitch: 0.25                  # rad, positivo mira hacia abajo. 1.5708 = cenital
 robot: {x: 0.0, y: 0.0, yaw: 0.0}
+top_view: {extent: [-1.0, 4.0, -2.5, 2.5], px_per_m: 120}   # opcional: zona y resolución de /sim/top_view
 objects:
   - {name: red_box, kind: box, x: 1.5, y: 0.3, yaw: 0.3, size: [0.20, 0.20, 0.20], color: red}
   - {name: marker_7, kind: aruco, x: 3.0, y: 0.0, yaw: 3.14159, size: [0.15, 0, 0], marker_id: 7, z_center: 0.30}

@@ -4,6 +4,8 @@ floor: conveyor
 conveyor_y: [-0.25, 0.25]
 camera: {width: 640, height: 480, fx: 450.0, fy: 450.0, mount_x: 0.0, mount_z: 1.20, pitch: 1.5708}
 robot: {x: 0.0, y: 0.0, yaw: 1.5708}   # rotated so the belt (world x) runs left to right in the image
+# Optional: area and resolution of /sim/top_view (default: the arena, 120 px per meter)
+top_view: {extent: [-1.1, 1.1, -0.7, 0.7], px_per_m: 300}
 objects:
   - {name: c1, kind: box, x: -0.9, y: 0.10,  size: [0.10, 0.10, 0.06], color: red,    vx: 0.1, wrap_x: [-1.0, 1.0]}
   - {name: c2, kind: box, x: -0.4, y: -0.12, size: [0.12, 0.08, 0.06], color: blue,   vx: 0.1, wrap_x: [-1.0, 1.0]}

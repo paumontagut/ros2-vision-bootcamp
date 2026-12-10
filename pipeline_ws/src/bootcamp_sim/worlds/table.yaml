@@ -3,6 +3,8 @@
 floor: plain
 camera: {width: 640, height: 480, fx: 550.0, fy: 550.0, mount_x: 0.40, mount_z: 1.00, pitch: 1.5708}
 robot: {x: 0.0, y: 0.0, yaw: 0.0}
+# Optional: area and resolution of /sim/top_view (default: the arena, 120 px per meter)
+top_view: {extent: [-0.1, 0.9, -0.5, 0.5], px_per_m: 500}
 objects:
   - {name: p1, kind: box, x: 0.25, y: 0.15,  yaw: 0.4, size: [0.06, 0.06, 0.04], color: red}
   - {name: p2, kind: box, x: 0.50, y: -0.20, yaw: 0.0, size: [0.08, 0.05, 0.04], color: blue}

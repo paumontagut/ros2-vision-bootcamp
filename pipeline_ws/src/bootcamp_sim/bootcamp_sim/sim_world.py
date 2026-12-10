@@ -89,7 +89,9 @@ class SimWorld(Node):
     def load_world(self):
         self.world_path = resolve_world(str(self.get_parameter("world").value))
         with open(self.world_path) as f:
-            self.world = world_from_dict(yaml.safe_load(f))
+            data = yaml.safe_load(f)
+        self.world = world_from_dict(data)
+        self.top_cfg = data.get("top_view", {})   # optional: {extent: [xmin, xmax, ymin, ymax], px_per_m: 120}
 
     # ------------------------------------------------------------- callbacks
 
@@ -127,8 +129,10 @@ class SimWorld(Node):
         self.frame += 1
         if self.frame % 3 == 0:                  # debug outputs at a third of the camera rate
             if self.top_pub.get_subscription_count() > 0:
-                ext = tuple(float(v) for v in self.get_parameter("top_view_extent").value)
-                tmsg = self.bridge.cv2_to_imgmsg(top_view(self.world, extent=ext), "bgr8")
+                ext = self.top_cfg.get("extent", self.get_parameter("top_view_extent").value)
+                ext = tuple(float(v) for v in ext)
+                ppm = int(self.top_cfg.get("px_per_m", 120))
+                tmsg = self.bridge.cv2_to_imgmsg(top_view(self.world, extent=ext, px_per_m=ppm), "bgr8")
                 tmsg.header.stamp, tmsg.header.frame_id = stamp, "odom"
                 self.top_pub.publish(tmsg)
             self.gt_pub.publish(self.ground_truth(stamp))
