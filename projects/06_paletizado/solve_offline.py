@@ -145,7 +145,7 @@ def step_measure():
     # figure: annotated camera image (calibrated measurement, error against the truth)
     tr = {m.id: truth[m.id].size[:2] for m in calibrated}
     ann = draw_measurements(bgr, calibrated, tr)
-    cv2.putText(ann, "green: measured top face   text: id, LxWxH mm, error L/W mm", (10, 24),
+    cv2.putText(ann, "verde: cara superior medida   texto: id, LxAxH mm, error L/A mm", (10, 24),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (20, 20, 20), 2, cv2.LINE_AA)
     cv2.imwrite(str(IMG / "medicion_anotada.png"), ann, [cv2.IMWRITE_PNG_COMPRESSION, 9])
     print(f"  wrote img/medicion_anotada.png ({(IMG / 'medicion_anotada.png').stat().st_size // 1024} KB)")
@@ -440,7 +440,7 @@ def step_sequence(table, labels):
     try:
         for k in range(len(far_first) + 1):
             img, _ = draw_plan(far_first[:k], PALLET, 400, far_first[:k], ARM, labels=labels)
-            cv2.putText(img, f"step {k}/{len(far_first)}  (far from the arm first)", (10, 22),
+            cv2.putText(img, f"paso {k}/{len(far_first)}  (primero lo mas lejano al brazo)", (10, 22),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, (30, 30, 30), 1, cv2.LINE_AA)
             for rep in range(6 if k < len(far_first) else 20):
                 cv2.imwrite(str(tmp / f"{k * 20 + rep:04d}.png"), img)
@@ -469,7 +469,7 @@ def step_main_figure(world, boxes, truth, table, labels, far_first):
                 f"{len(r.placements)} de {len(boxes)} cajas.\nNúmero = paso del brazo (la más lejana primero)",
                 far_first, labels, ARM)
     fig.tight_layout()
-    save(fig, "principal.png", dpi=80)
+    save(fig, "principal.png", dpi=115)
 
 
 def main():

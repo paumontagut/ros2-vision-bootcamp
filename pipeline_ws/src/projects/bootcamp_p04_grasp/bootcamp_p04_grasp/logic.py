@@ -384,11 +384,12 @@ def draw_grasps(bgr: np.ndarray, grasps: list[BoxGrasp], K: np.ndarray, T: np.nd
         cv2.circle(img, tuple(px[0]), 4, (0, 0, 0), 1, cv2.LINE_AA)
         _text(img, f"{i}", (int(px[0][0]) + 7, int(px[0][1]) + 16), 0.55)
     if legend and grasps:                           # one line per grasp in the top-left corner
-        lines = [f"{i} {g.label:<6} yaw {math.degrees(g.yaw):+4.0f} open {g.opening * 1000:3.0f}mm"
-                 + ("" if g.graspable else " TOO WIDE") for i, g in enumerate(grasps)]
+        lines = [f"{i} {g.label:<6} yaw {math.degrees(g.yaw):+4.0f} apertura {g.opening * 1000:3.0f}mm"
+                 + ("" if g.graspable else " NO CABE") for i, g in enumerate(grasps)]
         h = 18 * len(lines) + 8
         overlay = img.copy()
-        cv2.rectangle(overlay, (4, 4), (335, 4 + h), (0, 0, 0), -1)
+        w = max(cv2.getTextSize(s, cv2.FONT_HERSHEY_SIMPLEX, 0.45, 1)[0][0] for s in lines) + 16
+        cv2.rectangle(overlay, (4, 4), (4 + w, 4 + h), (0, 0, 0), -1)
         img = cv2.addWeighted(overlay, 0.45, img, 0.55, 0)
         for k, line in enumerate(lines):
             _text(img, line, (10, 22 + 18 * k), 0.45)

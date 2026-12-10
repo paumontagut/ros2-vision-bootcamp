@@ -480,6 +480,10 @@ def id_color(track_id: int) -> tuple[int, int, int]:
     return tuple(int(c) for c in cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)[0, 0])
 
 
+# Spanish abbreviations for the debug image (cv2.putText cannot draw accents)
+COLOR_ABBR = {"red": "Ro", "green": "Ve", "blue": "Az", "yellow": "Am", "orange": "Na"}
+
+
 def draw_debug(bgr: np.ndarray, res: FrameResult, projector: PlaneProjector, cfg: PipelineConfig,
                latency_ms: float | None = None, label: str = "", trail: int = 15) -> np.ndarray:
     """Image with the count, commit and pick lines, the tracks with id and ETA, counts and speed."""
@@ -496,12 +500,12 @@ def draw_debug(bgr: np.ndarray, res: FrameResult, projector: PlaneProjector, cfg
             return True
         return False
 
-    vline(cfg.count_line_x, (255, 255, 255), "count")
-    vline(cfg.commit_x, (0, 165, 255), "commit", 1)
-    if not vline(cfg.pick_line_x, (60, 60, 255), "PICK", 3):
+    vline(cfg.count_line_x, (255, 255, 255), "conteo")
+    vline(cfg.commit_x, (0, 165, 255), "compromiso", 1)
+    if not vline(cfg.pick_line_x, (60, 60, 255), "RECOGIDA", 3):
         ya = int(projector.to_pixel(0.0, 0.0)[1])
         cv2.arrowedLine(img, (w - 70, ya), (w - 8, ya), (60, 60, 255), 3, tipLength=0.35)
-        cv2.putText(img, f"pick x={cfg.pick_line_x:.2f} m", (w - 150, ya - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.45,
+        cv2.putText(img, f"recogida x={cfg.pick_line_x:.2f} m", (w - 175, ya - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.45,
                     (60, 60, 255), 1, cv2.LINE_AA)
     for tr in res.tracks:
         u, v = projector.to_pixel(tr.x, tr.y)
@@ -519,12 +523,13 @@ def draw_debug(bgr: np.ndarray, res: FrameResult, projector: PlaneProjector, cfg
         cv2.putText(img, text, (int(u) - 18, int(v) - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
         cv2.putText(img, text, (int(u) - 18, int(v) - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.5, col, 1, cv2.LINE_AA)
     panel = [f"t = {res.t:6.2f} s" + (f"   {label}" if label else "")]
-    panel.append("v belt = " + (f"{res.belt_v[0] * 100:5.1f} cm/s" if res.belt_v else "--"))
-    panel.append("count: " + " ".join(f"{k[0].upper()}{res.counts.get(k, 0)}" for k in cfg.colors)
+    panel.append("v cinta = " + (f"{res.belt_v[0] * 100:5.1f} cm/s" if res.belt_v else "--"))
+    panel.append("conteo: " + " ".join(f"{COLOR_ABBR.get(k, k[:2])} {res.counts.get(k, 0)}" for k in cfg.colors)
                  + f"  total {sum(res.counts.values())}")
     if latency_ms is not None:
-        panel.append(f"latency {latency_ms:5.0f} ms")
-    cv2.rectangle(img, (0, 0), (300, 18 * len(panel) + 8), (30, 30, 30), -1)
+        panel.append(f"latencia {latency_ms:5.0f} ms")
+    panel_w = max(cv2.getTextSize(s, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)[0][0] for s in panel) + 12
+    cv2.rectangle(img, (0, 0), (panel_w, 18 * len(panel) + 8), (30, 30, 30), -1)
     for i, s in enumerate(panel):
         cv2.putText(img, s, (6, 18 + 18 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
     return img

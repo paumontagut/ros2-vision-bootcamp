@@ -74,7 +74,7 @@ Cada flecha es un topic que se puede comprobar con `ros2 topic echo`. Ejemplos d
 - **Dibuja el pipeline** en papel con nodos, topics y tipos de mensaje. Enséñalo si puedes.
 - **Una pieza cada vez** y comprobada: `ros2 topic echo`, `rqt_image_view`, logs.
 - **Parámetros en vez de números mágicos** (umbrales HSV, tamaños mínimos) para poder ajustarlos en vivo con `ros2 param set`.
-- **Si te atascas más de 15 minutos**, dilo: "I'm stuck on X, I've tried Y and Z". Es lo que harías en un trabajo real. Vuelve al último eslabón que funciona y nómbralo ("la detección es estable, el problema está en pasar a `base_link`").
+- **Si te atascas más de 15 minutos**, dilo en voz alta, por ejemplo "I'm stuck on X, I've tried Y and Z". Es lo que harías en un trabajo real. Vuelve al último eslabón que funciona y nómbralo ("la detección es estable, el problema está en pasar a `base_link`").
 - **Si una vía no sale en 20 o 25 minutos, cambia de estrategia**: detección más simple, control solo proporcional, o entregar el pipeline hasta la pose sin la acción final, pero funcionando y explicado.
 - **Commit o copia** cuando algo funcione, antes de cambiarlo.
 
@@ -87,4 +87,4 @@ Cuenta en 2 minutos:
 3. Limitaciones conocidas (iluminación, oclusiones, latencia, casos que no cubre).
 4. Qué harías con más tiempo.
 
-Frase de cierre que funciona: "Con otra hora haría X, probaría Y y mediría Z".
+Una frase de cierre que funciona es "Con otra hora haría X, probaría Y y mediría Z".

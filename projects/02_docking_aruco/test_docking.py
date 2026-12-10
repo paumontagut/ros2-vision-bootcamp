@@ -155,7 +155,7 @@ class TestStateMachine(unittest.TestCase):
         # marker straight ahead (should be visible) but no measurements: back to SEARCH after lost_timeout
         self.run_ideal(logic, robot, marker, t0=3.0, t1=3.0 + logic.p.lost_timeout + 0.2, visible=lambda t: False)
         self.assertEqual(logic.state, "SEARCH")
-        self.assertIn("lost", logic.events[-1][3])
+        self.assertIn("perdido", logic.events[-1][3])
 
     def test_not_lost_when_out_of_view_on_purpose(self):
         """Marker outside the field of view during APPROACH is not a loss (odom keeps the goal)."""

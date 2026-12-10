@@ -95,11 +95,11 @@ Tres trampas, comprobadas con una pose conocida:
 
 1. **El orden de `obj` importa.** Con la `y` cambiada de signo (`(-L/2, -L/2)` primero), `solvePnP` normal da la posición bien pero la orientación girada 180°. `IPPE_SQUARE` da además una distancia falsa (0,07 m en vez de 0,80 m).
 2. **`IPPE_SQUARE` puede devolver `NaN` con `ok=True`** cuando el marcador está exactamente de frente. Ese NaN tumba TF2 más adelante (`LinAlgError: Eigenvalues did not converge`). Comprueba `np.isfinite` y si falla repite con `SOLVEPNP_ITERATIVE`. `marker_pose()` ya lo hace.
-3. **La orientación de un marcador pequeño visto de frente es poco fiable** (ambigüedad de pose plana: dos inclinaciones dan casi la misma imagen). La posición sí es fiable. Si necesitas orientación, usa marcadores más grandes, más cerca, o varios.
+3. **La orientación de un marcador pequeño visto de frente es poco fiable** (ambigüedad de pose plana, porque dos inclinaciones dan casi la misma imagen). La posición sí es fiable. Si necesitas orientación, usa marcadores más grandes, más cerca, o varios.
 
 `tvec` es la posición del centro del marcador en el **frame óptico** de la cámara (z hacia delante). `rvec_to_quaternion(rvec)` da el cuaternión para un `PoseStamped`. Nodo completo con TF: [`aruco_pose.py`](../pipeline_ws/src/bootcamp_pipeline/bootcamp_pipeline/aruco_pose.py).
 
-AprilTag: en ROS 2 suele venir el paquete `apriltag_ros`, que ya publica TF. En OpenCV hay diccionarios `cv2.aruco.DICT_APRILTAG_36h11`.
+Para AprilTag, en ROS 2 suele estar el paquete `apriltag_ros`, que ya publica TF. En OpenCV también hay diccionarios AprilTag, como `cv2.aruco.DICT_APRILTAG_36h11`.
 
 ## Frames de cámara (REP 103), la causa de las poses giradas 90°
 

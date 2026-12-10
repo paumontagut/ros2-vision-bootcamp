@@ -51,8 +51,12 @@ SUBSTEPS = 4                      # physics at 60 Hz, camera at 15 Hz (like sim_
 NOISE = 3.0
 BOX_HEIGHT = 0.06
 VARIANTS = ("kalman", "kalman_now", "centroid")
-LABELS = {"kalman": "Hungarian + Kalman, stamp", "kalman_now": "Hungarian + Kalman, now()",
+LABELS = {"kalman": "húngaro + Kalman, stamp", "kalman_now": "húngaro + Kalman, now()",
           "centroid": "CentroidTracker, stamp"}
+# cv2.putText cannot draw accents, so the labels drawn inside the debug images are ASCII
+LABELS_CV = {"kalman": "hungaro + Kalman, stamp", "kalman_now": "hungaro + Kalman, now()",
+             "centroid": "CentroidTracker, stamp"}
+COLOR_ES = {"red": "rojo", "green": "verde", "blue": "azul", "yellow": "amarillo"}
 STYLE = {"kalman": dict(color="#1f77b4", ls="-"), "kalman_now": dict(color="#ff7f0e", ls="--"),
          "centroid": dict(color="#d62728", ls=":")}
 
@@ -200,7 +204,7 @@ def run_scenario(sc: Scenario, gif_dir: str | None = None, snapshot_frames=()) -
                     dbg = draw_debug(cv2.GaussianBlur(img, (5, 5), 0), res, proj, pipe.cfg)  # blur: GIF size
                     cv2.imwrite(os.path.join(gif_dir, f"{(k - 30) // 2:04d}.png"), dbg)
             if k in snapshot_frames:
-                run.snapshots[(v, k)] = draw_debug(cv2.medianBlur(img, 3), res, proj, pipe.cfg, label=LABELS[v])
+                run.snapshots[(v, k)] = draw_debug(cv2.medianBlur(img, 3), res, proj, pipe.cfg, label=LABELS_CV[v])
         run.frames.append(dict(k=k, t=t_cap))
     for v, pipe in pipes.items():
         run.counts[v] = dict(pipe.counter.counts)
@@ -353,8 +357,8 @@ def fig_detection():
         world.step(1.0 / FPS)
     img, _ = render(world, noise=NOISE, seed=1)
     p0, ph = projector_for(world, 0.0), projector_for(world, BOX_HEIGHT)
-    variants = [("whole blob, plane z = 0", p0, False), ("whole blob, plane z = 6 cm", ph, False),
-                ("top face, plane z = 6 cm", ph, True)]
+    variants = [("blob completo, plano z = 0", p0, False), ("blob completo, plano z = 6 cm", ph, False),
+                ("tapa, plano z = 6 cm", ph, True)]
     stats = []
     for label, pr, top in variants:
         w = load_world(sc)
@@ -391,18 +395,19 @@ def fig_detection():
         cv2.circle(vis, (int(d.u), int(d.v)), 5, (0, 0, 0), 1)
     fig, ax = plt.subplots(1, 2, figsize=(13, 4.6), gridspec_kw=dict(width_ratios=[1.35, 1]))
     ax[0].imshow(bgr2rgb(vis))
-    ax[0].set_title("Belt ROI (bright band). x = centroid of the whole blob, o = centroid of the top face",
+    ax[0].set_title("ROI de la cinta (banda clara)\nx = centroide del blob completo, o = centroide de la tapa",
                     fontsize=9.5)
     ax[0].set_xlabel("u (px)")
     ax[0].set_ylabel("v (px)")
-    names = [s[0] for s in stats]
+    names = [s[0].replace(", ", "\n") for s in stats]
     ax[1].barh(names, [s[1] for s in stats], color=["#bbbbbb", "#999999", "#1f77b4"])
     for i, s in enumerate(stats):
-        ax[1].text(s[1] + 0.05, i, f"{s[1]:.2f} cm  (max {s[2]:.1f}, {s[3]} det.)", va="center", fontsize=9)
-    ax[1].set_xlabel("mean position error vs simulator (cm)")
+        ax[1].text(s[1] + 0.05, i, f"{s[1]:.2f} cm  (máx {s[2]:.1f}, {s[3]} det.)", va="center", fontsize=9)
+    ax[1].set_xlabel("error medio de posición frente al simulador (cm)")
     ax[1].set_xlim(0, max(s[1] for s in stats) * 1.9)
-    ax[1].set_title(f"Detections in meters, dense world, 60 frames ({stats[0][4]} pieces in view)", fontsize=10)
+    ax[1].set_title(f"Detecciones en metros, mundo denso\n60 frames ({stats[0][4]} piezas a la vista)", fontsize=10)
     ax[1].invert_yaxis()
+    fig.tight_layout()
     save(fig, "fig_01_deteccion.png")
     return stats
 
@@ -416,11 +421,11 @@ def fig_id_swap(run: Run):
         for c, k in enumerate((k_before, k_after)):
             a = ax[r, c]
             a.imshow(bgr2rgb(run.snapshots[(v, k)][110:370]))         # crop to the belt
-            when = "before" if c == 0 else f"after losing {run.sc.drop_len} frames ({(run.sc.drop_len + 1) / FPS * 1000:.0f} ms)"
+            when = "antes" if c == 0 else f"tras perder {run.sc.drop_len} frames ({(run.sc.drop_len + 1) / FPS * 1000:.0f} ms)"
             a.set_title(f"{LABELS[v]}  |  frame {k}, {when}", fontsize=11)
             a.axis("off")
-    fig.suptitle("0.30 m/s, pieces 13 cm apart: a piece moves 10 cm while frames are lost. "
-                 "Nearest last position takes the neighbour's id, the prediction does not", fontsize=11)
+    fig.suptitle("0,30 m/s, piezas a 13 cm: una pieza avanza 10 cm mientras se pierden frames. "
+                 "Asociar con la última posición le da el id de la vecina, asociar con la predicción no", fontsize=11)
     fig.tight_layout()
     save(fig, "fig_02_cambio_de_id.png", dpi=85, palette=True)
 
@@ -443,25 +448,25 @@ def plot_tracks(ax, run: Run, variant: str, title: str, t_max: float | None = No
     ax.axhline(0.0, color="k", lw=0.8, ls="--")
     ax.axhline(sc.commit_x, color="orange", lw=0.8, ls="--")
     ax.set_title(title, fontsize=10)
-    ax.set_xlabel("time (s)")
-    ax.set_ylabel("x on the belt (m)")
+    ax.set_xlabel("tiempo (s)")
+    ax.set_ylabel("x sobre la cinta (m)")
     ax.set_ylim(-0.9, 0.9)
     ax.grid(alpha=0.3)
 
 
 def fig_tracks(dense: Run, fast: Run):
     fig, ax = plt.subplots(1, 3, figsize=(15, 4.4), sharey=True)
-    plot_tracks(ax[0], dense, "kalman", f"dense 0.15 m/s, Hungarian + Kalman ({id_switches(dense, 'kalman')} id changes)",
+    plot_tracks(ax[0], dense, "kalman", f"dense 0,15 m/s, húngaro + Kalman ({id_switches(dense, 'kalman')} cambios de id)",
                 t_max=25)
     plot_tracks(ax[1], fast, "centroid",
-                f"fast_drops 0.30 m/s, CentroidTracker ({id_switches(fast, 'centroid')} id changes)", t_max=14)
+                f"fast_drops 0,30 m/s, CentroidTracker ({id_switches(fast, 'centroid')} cambios de id)", t_max=14)
     plot_tracks(ax[2], fast, "kalman",
-                f"fast_drops 0.30 m/s, Hungarian + Kalman ({id_switches(fast, 'kalman')} id changes)", t_max=14)
+                f"fast_drops 0,30 m/s, húngaro + Kalman ({id_switches(fast, 'kalman')} cambios de id)", t_max=14)
     for a in ax[1:]:
         a.set_ylabel("")
-    ax[0].text(0.3, 0.02, "count line", fontsize=8)
-    ax[0].text(0.3, dense.sc.commit_x + 0.02, "commit line", fontsize=8, color="orange")
-    fig.suptitle("x of every track over time (one color and number per id). Gray bands: lost frames", fontsize=11)
+    ax[0].text(0.3, 0.02, "línea de conteo", fontsize=8)
+    ax[0].text(0.3, dense.sc.commit_x + 0.02, "línea de compromiso", fontsize=8, color="orange")
+    fig.suptitle("x de cada track en el tiempo (un color y un número por id). Bandas grises: frames perdidos", fontsize=11)
     fig.tight_layout()
     save(fig, "fig_03_trayectorias.png")
 
@@ -476,12 +481,12 @@ def fig_speed(runs: list[Run], true_v: dict):
                 a.plot(s[:, 0], (s[:, 1] - tv) / tv * 100, lw=1.2, label=LABELS[v], **STYLE[v])
         a.axhline(0, color="k", lw=0.8)
         a.set_ylim(-10, 10)
-        a.set_title(f"{run.sc.name}: true speed {tv * 100:.0f} cm/s", fontsize=10)
-        a.set_xlabel("time (s)")
-        a.set_ylabel("speed error (%)")
+        a.set_title(f"{run.sc.name}, velocidad real {tv * 100:.0f} cm/s", fontsize=10)
+        a.set_xlabel("tiempo (s)")
+        a.set_ylabel("error de velocidad (%)")
         a.grid(alpha=0.3)
     ax[0].legend(fontsize=8, loc="lower right")
-    fig.suptitle("Belt speed estimated by one least squares fit over all tracks (3 s window)", fontsize=11)
+    fig.suptitle("Velocidad de la cinta estimada con un solo ajuste por mínimos cuadrados sobre todos los tracks (ventana de 3 s)", fontsize=11)
     fig.tight_layout()
     save(fig, "fig_04_velocidad.png")
 
@@ -499,8 +504,8 @@ def fig_crossing(runs: list[Run], pm: dict, horizon: np.ndarray):
         patch.set_facecolor(c)
         patch.set_alpha(0.5)
     ax[0].axhline(0, color="k", lw=0.8)
-    ax[0].set_ylabel("predicted - true crossing time (ms)")
-    ax[0].set_title("Error of each pick event (decided at the commit line)", fontsize=10)
+    ax[0].set_ylabel("cruce predicho menos cruce real (ms)")
+    ax[0].set_title("Error de cada evento de recogida (decidido en la línea de compromiso)", fontsize=10)
     ax[0].grid(alpha=0.3, axis="y")
     ax[0].tick_params(axis="x", labelsize=8)
     if horizon.size:
@@ -511,13 +516,13 @@ def fig_crossing(runs: list[Run], pm: dict, horizon: np.ndarray):
                if np.sum(idx == i) > 5]
         if med:
             m = np.array(med)
-            ax[1].plot(m[:, 0], m[:, 1], "k-", lw=1.5, label="95th percentile of |error|")
+            ax[1].plot(m[:, 0], m[:, 1], "k-", lw=1.5, label="percentil 95 de |error|")
             ax[1].plot(m[:, 0], -m[:, 1], "k-", lw=1.5)
             ax[1].legend(fontsize=8)
     ax[1].axhline(0, color="k", lw=0.5)
-    ax[1].set_xlabel("time left until the piece crosses the pick line (s)")
-    ax[1].set_ylabel("prediction error (ms)")
-    ax[1].set_title("dense, stamp: prediction of every track at every frame", fontsize=10)
+    ax[1].set_xlabel("tiempo que falta para que la pieza cruce la línea de recogida (s)")
+    ax[1].set_ylabel("error de la predicción (ms)")
+    ax[1].set_title("dense con stamp, predicción de cada track en cada frame", fontsize=10)
     ax[1].grid(alpha=0.3)
     ax[1].invert_xaxis()
     save(fig, "fig_05_prediccion_cruce.png")
@@ -530,19 +535,19 @@ def fig_counts(runs: list[Run], gtc: dict):
     for a, run in zip(ax, runs):
         x = np.arange(len(colors))
         g = gtc[run.sc.name]
-        a.bar(x - w, [g.get(c, 0) for c in colors], w, label="ground truth", color="0.6")
+        a.bar(x - w, [g.get(c, 0) for c in colors], w, label="verdad del simulador", color="0.6")
         a.bar(x, [run.counts["kalman"].get(c, 0) for c in colors], w, label=LABELS["kalman"], color="#1f77b4")
         a.bar(x + w, [run.counts["centroid"].get(c, 0) for c in colors], w, label=LABELS["centroid"],
               color="#d62728")
         a.set_xticks(x)
-        a.set_xticklabels(colors)
-        a.set_ylabel("pieces counted")
+        a.set_xticklabels([COLOR_ES[c] for c in colors])
+        a.set_ylabel("piezas contadas")
         tot = (sum(g.values()), sum(run.counts["kalman"].values()), sum(run.counts["centroid"].values()))
-        a.set_title(f"{run.sc.name}: total GT {tot[0]}, Kalman {tot[1]}, Centroid {tot[2]}", fontsize=10)
+        a.set_title(f"{run.sc.name}, total real {tot[0]}, Kalman {tot[1]}, Centroid {tot[2]}", fontsize=10)
         a.grid(alpha=0.3, axis="y")
     h, lab = ax[0].get_legend_handles_labels()
     fig.legend(h, lab, loc="lower center", ncol=3, fontsize=9, bbox_to_anchor=(0.5, -0.06))
-    fig.suptitle("Counts per color at the count line (each id once, hysteresis 2 cm)", fontsize=11)
+    fig.suptitle("Conteo por color en la línea de conteo (cada id una vez, histéresis de 2 cm)", fontsize=11)
     fig.tight_layout()
     save(fig, "fig_06_conteo.png")
 

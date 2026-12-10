@@ -150,7 +150,7 @@ class PiecesLocator(Node):
         self.marker_pub.publish(self.make_markers(result, poses.header))
 
         marks = self.marks if self.method == "homography" else None
-        dbg = draw_debug(bgr, result, marks, self.method + (" + height corr." if self.cfg.height_correction else ""))
+        dbg = draw_debug(bgr, result, marks, self.method + (" + corr. altura" if self.cfg.height_correction else ""))
         out = self.bridge.cv2_to_imgmsg(dbg, "bgr8")
         out.header = msg.header
         self.debug_pub.publish(out)

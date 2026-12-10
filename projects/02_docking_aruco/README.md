@@ -1,3 +1,5 @@
+[← Índice de proyectos](../README.md) · [← Anterior: 01 Piezas en una mesa](../01_piezas_en_mesa/) · [Siguiente: 03 Seguidor visual →](../03_seguidor_visual/)
+
 # 02 · Docking a un marcador ArUco
 
 > El robot busca la estación de carga (un marcador ArUco), se acerca y se para a 0,40 m delante, centrado y de frente. Aprendes PnP, cadenas de TF, filtrado de una pose y una máquina de estados que no se queda atascada.
@@ -230,7 +232,7 @@ El error que queda (alrededor de 1 cm y 1°) viene de las tolerancias elegidas (
 
 ![Captura real en ROS 2](img/ros_capture.png)
 
-En esa ejecución (arranque del caso A) el log del nodo fue `SEARCH -> APPROACH` a los 7,3 s, `APPROACH -> ALIGN` a los 25,2 s y `ALIGN -> DONE` a los 27,2 s. Pose final leída de `/odom`: 0,413 m del plano del marcador, -0,32 cm de desvío lateral y +0,78° de error angular. Los tiempos varían un poco de una ejecución a otra porque en ROS los relojes de la cámara y del control no van sincronizados.
+En esa ejecución (arranque del caso A, `ROS_DOMAIN_ID=28`) el log del nodo fue `SEARCH -> APPROACH` a los 7,6 s, `APPROACH -> ALIGN` a los 25,5 s, una vuelta a APPROACH a los 27,7 s porque la comprobación final vio el objetivo a 2,3 cm (más de los 2 cm de tolerancia), otra vez ALIGN a los 29,5 s y `ALIGN -> DONE` a los 32,8 s, con la comprobación final a 1,3 cm. Los tiempos y el número de vueltas a APPROACH cambian de una ejecución a otra, porque en ROS los relojes de la cámara y del control no van sincronizados y la carga de la máquina influye.
 
 ## Cómo ejecutarlo
 
@@ -238,20 +240,22 @@ Sin ROS (desde la raíz del repo):
 
 ```bash
 export PYTHONNOUSERSITE=1                                   # usa el OpenCV 4.5 del sistema, como Humble
-python3 projects/02_docking_aruco/solve_offline.py          # 7 casos + comparación, regenera img/ (unos 90 s)
+python3 projects/02_docking_aruco/solve_offline.py          # 7 casos + comparación, regenera img/ (aproximadamente 1 minuto)
 python3 projects/02_docking_aruco/test_docking.py           # 14 tests
 ```
 
 Con ROS 2 Humble:
 
 ```bash
+export PYTHONNOUSERSITE=1
+source /opt/ros/humble/setup.bash
 cd pipeline_ws
-colcon build --symlink-install --packages-select bootcamp_p02_docking
+colcon build --symlink-install --packages-up-to bootcamp_p02_docking   # el paquete y sus dependencias
 source install/setup.bash
 ros2 launch bootcamp_p02_docking docking.launch.py           # viewer:=true abre rqt_image_view
 ```
 
-En otra terminal (con `source install/setup.bash`):
+En otra terminal (desde `pipeline_ws`, con el `export` y los dos `source` de arriba):
 
 ```bash
 ros2 topic echo /docking/state                              # SEARCH, APPROACH, ALIGN, DONE
@@ -260,7 +264,7 @@ ros2 run tf2_ros tf2_echo odom dock_marker                  # pose filtrada del 
 ros2 service call /sim/reset std_srvs/srv/Trigger           # vuelve a la pose inicial
 ```
 
-Deberías ver que el robot gira unos 7 s, pasa a APPROACH al ver el id 7 (el id 3 aparece en gris como "ignored"), avanza hacia la pared, gira en el sitio en ALIGN y se queda en DONE con el marcador grande y centrado en la imagen. Tras un `/sim/reset` el nodo sigue en DONE. Para repetir, relanza el launch. El parámetro `target_id` cambia de estación, por ejemplo `ros2 launch bootcamp_p02_docking docking.launch.py target_id:=3`.
+Deberías ver que el robot gira unos 7 s, pasa a APPROACH al ver el id 7 (el id 3 aparece en gris como "ignorado"), avanza hacia la pared, gira en el sitio en ALIGN y se queda en DONE con el marcador grande y centrado en la imagen. Tras un `/sim/reset` el nodo sigue en DONE. Para repetir, relanza el launch. El parámetro `target_id` cambia de estación, por ejemplo `ros2 launch bootcamp_p02_docking docking.launch.py target_id:=3`.
 
 ## Variantes que te pueden pedir
 

@@ -113,7 +113,7 @@ class GridPlanner(Node):
         ims = ImageSpec((spec.origin_x, spec.origin_x + spec.cols * spec.resolution,
                          spec.origin_y, spec.origin_y + spec.rows * spec.resolution), scale / spec.resolution)
         img = draw_navigation(img, ims, self.nav.waypoints, self.pose, self.nav.goal_xy, self.nav.pursuit.target,
-                              f"{self.nav.state}  replans {self.nav.replans}")
+                              f"{self.nav.state}  replanificaciones {self.nav.replans}")
         out = self.bridge.cv2_to_imgmsg(img, "bgr8")
         out.header = header
         self.debug_pub.publish(out)

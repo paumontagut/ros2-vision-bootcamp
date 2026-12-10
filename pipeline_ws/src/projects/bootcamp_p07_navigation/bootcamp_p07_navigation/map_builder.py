@@ -87,7 +87,7 @@ class MapBuilder(Node):
         if self.debug_pub.get_subscription_count() > 0:
             dbg = bgr.copy()
             dbg[m.mask > 0] = (0.5 * dbg[m.mask > 0] + (0, 0, 127)).astype(np.uint8)
-            cv2.putText(dbg, f"map {m.spec.cols}x{m.spec.rows} @ {m.spec.resolution:.2f} m", (8, dbg.shape[0] - 10),
+            cv2.putText(dbg, f"mapa {m.spec.cols}x{m.spec.rows}, celda {m.spec.resolution:.2f} m", (8, dbg.shape[0] - 10),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 160), 1)
             out = self.bridge.cv2_to_imgmsg(dbg, "bgr8")
             out.header = msg.header

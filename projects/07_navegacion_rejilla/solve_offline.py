@@ -394,7 +394,7 @@ def simulate():
             if k % (MAP_EVERY * 4) == 0 or nav.state == nav.ARRIVED:   # GIF frame every 0.8 s
                 frame = draw_navigation(overlay_inflation(img, nav), IMAGE_SPEC, nav.waypoints, (r.x, r.y, r.yaw),
                                         nav.goal_xy, nav.pursuit.target,
-                                        f"{nav.state}  replans {nav.replans}")
+                                        f"{nav.state}  replanificaciones {nav.replans}")
                 cv2.imwrite(str(frames_dir / f"{len(frames):04d}.png"), frame)
                 frames.append(world.time)
         if k % CONTROL_EVERY == 0:
@@ -433,7 +433,7 @@ def fig_replanning(snapshots):
                      f"{e.result.expanded} nodos, {e.result.time_ms:.0f} ms")
     fig.suptitle("Paso 5 · La puerta cierra el hueco 1: el camino restante choca con la rejilla y se replanifica "
                  "(naranja = zona inflada)", fontsize=11)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.95))         # leave room for the suptitle above the panel titles
     save(fig, "06_replanificacion.png")
 
 

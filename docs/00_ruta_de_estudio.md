@@ -1,6 +1,6 @@
 # Ruta de estudio · por dónde empezar
 
-Este repo es grande a propósito. No hace falta leerlo entero: sigue una de estas rutas según el tiempo que tengas, y usa el resto como consulta.
+Este repo es grande a propósito. No hace falta leerlo entero. Sigue una de estas rutas según el tiempo que tengas, y usa el resto como consulta.
 
 ## Si tienes 90 minutos (la mañana de la prueba)
 
@@ -9,7 +9,7 @@ Este repo es grande a propósito. No hace falta leerlo entero: sigue una de esta
 | 0 a 10 | El plan del día | [01_dia_de_la_prueba.md](01_dia_de_la_prueba.md) | Saber qué preguntar al llegar y cómo repartir el tiempo |
 | 10 a 30 | Frames, transformaciones y cámara | [10_fundamentos.md](10_fundamentos.md), secciones 1, 2, 5 y 6 | Que "píxel → metros" y "pasar a base_link" no te asusten |
 | 30 a 50 | El esqueleto de ROS 2 | [02_ros2.md](02_ros2.md): plantilla de nodo, QoS, cv_bridge, launch, TF2 | Poder escribir un nodo de memoria |
-| 50 a 65 | Un proyecto completo | [projects/](../projects/), el que más se parezca a lo que esperas | Ver el razonamiento de principio a fin |
+| 50 a 65 | Un proyecto completo | El [índice de proyectos](../projects/README.md), y de ahí el que más se parezca a lo que esperas | Ver el razonamiento de principio a fin |
 | 65 a 80 | Errores típicos | [08_problemas_frecuentes.md](08_problemas_frecuentes.md) | Reconocerlos en segundos si te pasan |
 | 80 a 90 | Autoevaluación | [abajo](#autoevaluación) | Detectar qué tienes flojo |
 
@@ -93,12 +93,12 @@ Homografía con 4 puntos conocidos de la mesa, o rayo contra el plano de la mesa
 
 <details><summary>10. La pose de tu marcador sale "girada 90 grados" en RViz. ¿Qué pasa?</summary>
 
-Mezclas el frame óptico (z hacia delante) con un frame de robot (x hacia delante). PnP da la pose en el frame óptico: publícala con `frame_id = camera_optical_frame` y deja que TF2 la pase a `base_link`. Ver [10_fundamentos.md, sección 1](10_fundamentos.md#1-sistemas-de-referencia-frames).
+Mezclas el frame óptico (z hacia delante) con un frame de robot (x hacia delante). PnP da la pose en el frame óptico, así que publícala con `frame_id = camera_optical_frame` y deja que TF2 la pase a `base_link`. Ver [10_fundamentos.md, sección 1](10_fundamentos.md#1-sistemas-de-referencia-frames).
 </details>
 
 <details><summary>11. ¿Qué cuaternión es un giro de 90 grados en yaw? ¿Y qué tiene de malo (0, 0, 0, 0)?</summary>
 
-(0, 0, 0.707, 0.707). (0, 0, 0, 0) no es una rotación válida: la identidad es (0, 0, 0, 1). Un `Pose()` nuevo trae todo a cero, así que hay que poner `w = 1.0`.
+(0, 0, 0.707, 0.707). (0, 0, 0, 0) no es una rotación válida. La identidad es (0, 0, 0, 1). Un `Pose()` nuevo trae todo a cero, así que hay que poner `w = 1.0`.
 </details>
 
 <details><summary>12. ¿Por qué con PnP de un ArUco hay que dar las esquinas 3D en un orden concreto?</summary>
@@ -120,7 +120,7 @@ Apertura (OPEN) para quitar los puntos sueltos y después cierre (CLOSE) para re
 
 <details><summary>15. Lees la profundidad en el centro de un objeto y a veces sale 0. ¿Qué haces?</summary>
 
-Mediana de la zona central de la caja ignorando los ceros (`median_depth`). El 0 significa "sin dato", no "a 0 metros". Y comprueba las unidades: 16UC1 es mm, 32FC1 es m.
+Mediana de la zona central de la caja ignorando los ceros (`median_depth`). El 0 significa "sin dato", no "a 0 metros". Y comprueba las unidades (16UC1 viene en mm y 32FC1 en m).
 </details>
 
 <details><summary>16. Tu código de ArUco falla con "has no attribute ArucoDetector". ¿Por qué?</summary>

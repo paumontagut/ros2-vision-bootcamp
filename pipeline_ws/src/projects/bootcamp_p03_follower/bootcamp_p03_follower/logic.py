@@ -388,7 +388,7 @@ def draw_debug(bgr: np.ndarray, obs: Observation | None, cmd: Command | None, ca
         cv2.putText(img, cmd.state, (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.75, color, 2)
         ex = "-" if cmd.u_err is None else f"{cmd.u_err:+.0f} px"
         ed = "-" if cmd.d_err is None else f"{cmd.d_err:+.2f} m"
-        cv2.putText(img, f"lateral {ex}   dist err {ed} (goal {goal:.1f} m)", (140, 24),
+        cv2.putText(img, f"lateral {ex}   error dist {ed} (objetivo {goal:.1f} m)", (140, 24),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
         cv2.putText(img, f"v {cmd.v:+.2f} m/s   w {cmd.w:+.2f} rad/s", (140, 48),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)

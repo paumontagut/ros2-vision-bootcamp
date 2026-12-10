@@ -4,6 +4,7 @@ Run from anywhere:   PYTHONNOUSERSITE=1 python3 docs/img/make_figures.py
 Needs matplotlib, OpenCV, NumPy and graphviz (dot). No ROS.
 """
 
+import dataclasses
 import math
 import os
 import subprocess
@@ -215,8 +216,9 @@ def fig_backprojection():
                        SimObject("g", "box", 1.1, -0.15, 0.4, (0.12, 0.12, 0.12), "green")])
     img, depth = render(w)
     dets = V.detect_colors(img, ["red", "blue", "green"], 200)
-    fig, axes = plt.subplots(1, 3, figsize=(16, 4.6), gridspec_kw={"wspace": 0.35})
-    vis = V.draw_detections(img, dets)
+    fig, axes = plt.subplots(1, 3, figsize=(16, 4.6), gridspec_kw={"wspace": 0.5})
+    es = {"red": "rojo", "blue": "azul", "green": "verde"}          # labels drawn in Spanish
+    vis = V.draw_detections(img, [dataclasses.replace(d, label=es.get(d.label, d.label)) for d in dets])
     axes[0].imshow(cv2.cvtColor(vis, cv2.COLOR_BGR2RGB))
     axes[0].set_title("1. Color: detección (u, v)")
     axes[0].axis("off")

@@ -1,3 +1,5 @@
+[← Índice de proyectos](../README.md) · [← Anterior: 06 Paletizado](../06_paletizado/)
+
 # 07 · Navegación en rejilla: mapa desde el techo, A* y pure pursuit
 
 > Convertir una imagen cenital en un mapa de ocupación, planificar con A* un camino sin choques hasta una caja verde y seguirlo en lazo cerrado, replanificando cuando aparece un obstáculo nuevo.
@@ -6,10 +8,12 @@
 
 ## El enunciado
 
-> Un robot diferencial está en una esquina de una nave con pasillos formados por cajas grises. Una cámara de techo da una imagen cenital de toda la zona. En algún sitio hay una caja verde: el robot debe llegar junto a ella sin tocar nada.
+> Un robot diferencial está en una esquina de una nave con pasillos formados por cajas grises. Una cámara de techo da una imagen cenital de toda la zona. En algún sitio hay una caja verde, y el robot debe llegar junto a ella sin tocar nada.
 >
 > **Entradas:** imagen cenital (`/sim/top_view`, `sensor_msgs/Image`), odometría (`/odom`).
+>
 > **Salidas:** mapa de ocupación `/map` (`nav_msgs/OccupancyGrid`), camino `/plan` (`nav_msgs/Path`), ambos visibles en RViz, y velocidades `/cmd_vel`.
+>
 > **Criterio de éxito:** el robot llega a menos de 0,5 m de la caja verde, en ningún momento su centro está a menos de su radio (0,18 m) de un obstáculo, y si un obstáculo nuevo corta el camino el robot busca otro.
 
 ## Qué practica
@@ -63,7 +67,7 @@ flowchart LR
 
 ### Paso 0 · De dónde sale la imagen cenital
 
-En el simulador usamos `/sim/top_view`: una vista ortográfica (sin perspectiva) con escala fija de 120 px/m. Es justo lo que daría una cámara de techo ya rectificada. En la vida real tendrías una de estas dos cosas:
+En el simulador usamos `/sim/top_view`, una vista ortográfica (sin perspectiva) con escala fija de 120 px/m. Es justo lo que daría una cámara de techo ya rectificada. En la vida real tendrías una de estas dos cosas:
 
 - **Una cámara fija en el techo.** Es una cámara pinhole, con perspectiva. Se rectifica al suelo con una homografía (4 puntos del suelo con coordenadas conocidas). La figura lo hace con `plane_homography` de `snippets/vision_utils.py`. El suelo queda perfecto, pero la parte de arriba de cada caja se desplaza hacia fuera porque no está en el plano del suelo. Aquí el error llega a **23 cm** con cajas de 30 cm vistas desde 5 m. Solución: usar solo la base de los objetos, cámara más alta o un margen de inflado mayor.
 - **Un mapa de SLAM** (por ejemplo `slam_toolbox` con un lidar), que ya sale como `OccupancyGrid` y se sirve con `map_server`. Entonces te saltas el paso 1 y el planificador es el mismo.
@@ -72,7 +76,7 @@ En el simulador usamos `/sim/top_view`: una vista ortográfica (sin perspectiva)
 
 ### Paso 1 · Imagen a máscara, máscara a rejilla, rejilla inflada
 
-**Máscara.** Las cajas son grises oscuras: saturación baja y brillo bajo. El suelo es casi blanco (V de 245), las líneas de la cuadrícula tienen V de 200 o más, y lo dibujado en color (rastro, campo de visión) tiene saturación alta. Una apertura 3x3 quita líneas de 1 px y el texto.
+**Máscara.** Las cajas son grises oscuras, con saturación baja y brillo bajo. El suelo es casi blanco (V de 245), las líneas de la cuadrícula tienen V de 200 o más, y lo dibujado en color (rastro, campo de visión) tiene saturación alta. Una apertura 3x3 quita líneas de 1 px y el texto.
 
 ```python
 hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
@@ -99,7 +103,7 @@ row, col = floor((y - origin_y) / res), floor((x - origin_x) / res)    # metros 
 x, y = origin_x + (col + 0.5) * res, origin_y + (row + 0.5) * res      # celda a metros (centro)
 ```
 
-Ejemplo de la figura: el robot en (0,00, -2,00) m cae en la celda (fila 10, columna 10) con origen (-0,5, -2,5).
+Ejemplo de la figura. Con el origen en `(-0.5, -2.5)` m, el robot en `(0.00, -2.00)` m cae en la celda de la fila 10 y la columna 10.
 
 **Inflado.** A* trata al robot como un punto. Para que un punto libre signifique "el robot entero cabe", se engordan los obstáculos con el radio del robot. Es una dilatación morfológica con un disco:
 
@@ -109,7 +113,7 @@ kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
 inflated = cv2.dilate(grid, kernel)
 ```
 
-Se infla 30 cm: 18 cm de radio del robot más 12 cm de margen. El margen cubre el error del mapa y que pure pursuit recorta un poco las curvas. Sin inflado el camino pasa rozando las esquinas y el robot choca con el lateral. Con demasiado inflado se cierran los pasillos: aquí el 14,2 % de celdas son obstáculo y el 62,6 % queda no transitable.
+Se infla 30 cm: 18 cm de radio del robot más 12 cm de margen. El margen cubre el error del mapa y que pure pursuit recorta un poco las curvas. Sin inflado, el camino pasa rozando las esquinas y el robot choca con el lateral. Con demasiado inflado se cierran los pasillos: aquí el 14,2 % de celdas son obstáculo y el 62,6 % queda no transitable.
 
 ![Imagen, máscara, rejilla e inflado](img/02_mascara_rejilla.png)
 
@@ -120,7 +124,7 @@ A* expande primero la celda con menor `f = g + h`. `g` es el coste acumulado des
 - **4 vecinos** (`astar` de `snippets/algo_utils.py`): solo arriba, abajo, izquierda y derecha, coste 1, heurística Manhattan `|dr| + |dc|`.
 - **8 vecinos** (nuestra `grid_astar`): añade diagonales con coste `sqrt(2)` y heurística octil `|dr| + |dc| + (sqrt(2) - 2) min(|dr|, |dc|)`, que es la distancia exacta en una rejilla vacía de 8 vecinos.
 
-La diagonal no puede **cortar esquinas**: si una de las dos celdas que toca la diagonal está ocupada, el robot rozaría la esquina del obstáculo.
+La diagonal no puede **cortar esquinas**. Si una de las dos celdas que toca la diagonal está ocupada, el robot rozaría la esquina del obstáculo.
 
 ```python
 for dr, dc, step in neighbors:
@@ -139,7 +143,7 @@ for dr, dc, step in neighbors:
 
 El desempate `(f, h, celda)` hace que, a igual `f`, salga antes la celda más cerca del objetivo. Reduce nodos expandidos sin cambiar el coste.
 
-**Dijkstra y BFS.** Con `heuristic_weight = 0` el mismo código es Dijkstra: mismo camino óptimo pero explora en círculos sin dirección. BFS (búsqueda en anchura con una cola) es Dijkstra cuando todos los pasos cuestan lo mismo, así que vale para 4 vecinos pero no para 8 (la diagonal cuesta más).
+**Dijkstra y BFS.** Con `heuristic_weight = 0` el mismo código es Dijkstra, con el mismo camino óptimo pero explora en círculos sin dirección. BFS (búsqueda en anchura con una cola) es Dijkstra cuando todos los pasos cuestan lo mismo, así que vale para 4 vecinos pero no para 8 (la diagonal cuesta más).
 
 **El objetivo está dentro de un obstáculo.** El centro de la caja verde está ocupado. Se busca la celda libre más cercana **que esté conectada con el robot** (componentes conexas de la zona libre con `cv2.connectedComponents`). Si buscas solo "la libre más cercana" puede caer en un hueco cerrado detrás de la caja, y A* explora todo el mapa para decir que no hay camino. Nos pasó al diseñar el mundo.
 
@@ -203,22 +207,22 @@ def update_grid(self, grid, spec, robot_xy, t):
     return self.plan(robot_xy, t, reason)
 ```
 
-En el mundo hay una puerta escondida en la pared que, al arrancar, se desliza y cierra el hueco central (hueco 1). El plan inicial pasa por ahí. Mientras la puerta entra, el camino queda bloqueado varias veces: las dos primeras replanificaciones todavía pasan por la parte libre del hueco, y la tercera ya da la vuelta por el hueco de arriba (hueco 2), con un camino de 11,20 m en vez de 8,61 m. Si no hay camino, el estado pasa a NO_PATH, el robot se para y se vuelve a intentar con cada mapa nuevo.
+En el mundo hay una puerta escondida en la pared que, al arrancar, se desliza y cierra el hueco central (hueco 1). El plan inicial pasa por ahí. Mientras la puerta entra, el camino queda bloqueado varias veces. Las dos primeras replanificaciones todavía pasan por la parte libre del hueco, y la tercera ya da la vuelta por el hueco de arriba (hueco 2), con un camino de 11,20 m en vez de 8,61 m. Si no hay camino, el estado pasa a NO_PATH, el robot se para y se vuelve a intentar con cada mapa nuevo.
 
 ![Replanificación al cerrarse la puerta](img/06_replanificacion.png)
 
 ## Resultados
 
-Salida real de `solve_offline.py` (simulación de 39,6 s con paso de 25 ms, control a 20 Hz y mapa a 5 Hz):
+Salida real de `solve_offline.py` (simulación de 39,6 s con paso de 25 ms, control a 20 Hz y mapa a 5 Hz). Los tiempos de cálculo cambian con la carga de la máquina, las longitudes y los nodos expandidos no.
 
 **Mapa y búsqueda** (rejilla 100x100 de 5 cm, desde el inicio hasta la celda libre junto a la caja verde):
 
 | Algoritmo | Longitud | Nodos expandidos | Tiempo (mediana de 5) | Celdas |
 |---|---|---|---|---|
-| A* 4 vecinos | 10,40 m | 2940 | 30,8 ms | 209 |
-| A* 8 vecinos | 8,61 m | 2878 | 48,9 ms | 148 |
-| Dijkstra 8 vecinos | 8,61 m | 3717 | 53,4 ms | 148 |
-| `astar` de snippets (4 vecinos) | 10,40 m | no lo cuenta | 18,7 ms | 209 |
+| A* 4 vecinos | 10,40 m | 2940 | 12,2 ms | 209 |
+| A* 8 vecinos | 8,61 m | 2878 | 19,7 ms | 148 |
+| Dijkstra 8 vecinos | 8,61 m | 3717 | 20,9 ms | 148 |
+| `astar` de snippets (4 vecinos) | 10,40 m | no lo cuenta | 7,4 ms | 209 |
 
 - 8 vecinos da un camino un 17 % más corto. Expande casi los mismos nodos, pero cada nodo tiene el doble de vecinos, así que tarda más.
 - Dijkstra da el mismo coste y expande todas las celdas libres alcanzables. En un laberinto la heurística ayuda menos que en campo abierto porque el camino real se aleja mucho de la línea recta.
@@ -228,8 +232,8 @@ Salida real de `solve_offline.py` (simulación de 39,6 s con paso de 25 ms, cont
 
 | Camino | Antes | Después | Tiempo |
 |---|---|---|---|
-| A* 4 vecinos | 209 celdas, 10,40 m | 14 puntos, 8,85 m | 112 ms |
-| A* 8 vecinos | 148 celdas, 8,61 m | 13 puntos, 8,37 m | 87 ms |
+| A* 4 vecinos | 209 celdas, 10,40 m | 14 puntos, 8,85 m | 53,8 ms |
+| A* 8 vecinos | 148 celdas, 8,61 m | 13 puntos, 8,37 m | 33,1 ms |
 
 El atajo es lento en Python (prueba desde el final hacia atrás). Si importa, se puede hacer con búsqueda binaria o solo entre esquinas.
 
@@ -246,13 +250,13 @@ El atajo es lento en Python (prueba desde el final hacia atrás). Si importa, se
 | Holgura mínima con el círculo del robot (radio 0,18 m) | 7,7 cm, nunca choca |
 | Distancia final al centro de la caja verde | 0,472 m (0,344 m a su superficie) |
 | Velocidad media en marcha | 0,287 m/s (máxima 0,30) |
-| `build_map` por imagen | 6,1 ms (mediana) |
+| `build_map` por imagen | 2,6 ms (mediana) |
 
 La holgura mínima (7,7 cm) es menor que el margen de 12 cm porque pure pursuit recorta la curva al rodear la caja de la derecha. Es lo que se esperaba del paso 4 y sigue lejos del choque.
 
 ![Navegación completa con replanificación](img/navegacion.gif)
 
-**Captura de la ejecución en ROS 2.** Imagen guardada con [capture_ros.py](capture_ros.py) durante `ros2 launch bootcamp_p07_navigation navigation.launch.py` con `ROS_DOMAIN_ID=27`. El panel derecho dibuja lo que llegó por `/map`, `/plan` y `/odom`. En esa ejecución el robot llegó en 39,8 s desde el primer plan, con 2 replanificaciones (plan inicial 8,68 m, final 11,57 m). El número de replanificaciones cambia entre ejecuciones porque el primer mapa llega cuando la puerta ya se ha movido un poco.
+**Captura de la ejecución en ROS 2.** Imagen guardada con [capture_ros.py](capture_ros.py) durante `ros2 launch bootcamp_p07_navigation navigation.launch.py` con `ROS_DOMAIN_ID=28`. El panel derecho dibuja lo que llegó por `/map`, `/plan` y `/odom`. En esa ejecución el robot llegó en 39,7 s desde el primer plan, con 3 replanificaciones (plan inicial 8,68 m, final 11,20 m). El número de replanificaciones cambia entre ejecuciones porque el primer mapa llega cuando la puerta ya se ha movido un poco.
 
 ![Captura de la ejecución en ROS 2](img/ros_capture.png)
 
@@ -269,14 +273,16 @@ python3 projects/07_navegacion_rejilla/test_navegacion.py        # 15 tests
 **Con ROS 2:**
 
 ```bash
+export PYTHONNOUSERSITE=1
+source /opt/ros/humble/setup.bash
 cd pipeline_ws
-colcon build --symlink-install --packages-select bootcamp_p07_navigation
+colcon build --symlink-install --packages-up-to bootcamp_p07_navigation
 source install/setup.bash
 ros2 launch bootcamp_p07_navigation navigation.launch.py              # simulador + map_builder + grid_planner
 ros2 launch bootcamp_p07_navigation navigation.launch.py rviz:=true   # lo mismo y abre RViz configurado
 ```
 
-En otra terminal (con `source install/setup.bash`):
+En otra terminal (desde `pipeline_ws`, con `export PYTHONNOUSERSITE=1`, `source /opt/ros/humble/setup.bash` y `source install/setup.bash`):
 
 ```bash
 ros2 topic echo /nav/state                                # IDLE, FOLLOWING ... ARRIVED
@@ -324,7 +330,7 @@ El archivo `config/navigation.rviz` del paquete ya trae todo esto con vista ceni
 1. **¿Por qué inflar los obstáculos en vez de comprobar el robot entero en cada paso de A*?** Porque inflar una vez cuesta una dilatación y luego el robot es un punto. Comprobar la huella en cada nodo multiplica el coste de la búsqueda. Es lo que se llama espacio de configuraciones.
 2. **¿Cuándo es A* óptimo?** Cuando la heurística es admisible (nunca sobreestima). Manhattan lo es con 4 vecinos y octil con 8. Euclídea también lo es, pero informa menos.
 3. **¿A* o Dijkstra?** Mismo resultado. A* expande menos porque la heurística lo dirige. Dijkstra sirve cuando quieres distancias a todos los puntos (por ejemplo varios objetivos).
-4. **¿Qué resolución eliges?** La mayor que deje ver el pasillo más estrecho con varias celdas libres tras inflar. Más fina es más precisa pero el número de celdas crece con el cuadrado. Aquí 5 cm da 10 000 celdas y 50 ms por plan.
+4. **¿Qué resolución eliges?** La mayor que deje ver el pasillo más estrecho con varias celdas libres tras inflar. Más fina es más precisa pero el número de celdas crece con el cuadrado. Aquí 5 cm da 10 000 celdas y unos 20 ms por plan.
 5. **¿Qué pasa si subes la L de pure pursuit?** Más suave y estable, pero recorta más las esquinas (21 cm con L = 0,8 m en un giro de 90 grados). Si la bajas, sigue mejor el camino pero oscila y es más sensible al ruido de la pose.
 6. **¿Cómo detectas que hay que replanificar?** Comprobando el resto del camino contra el mapa nuevo. Replanificar siempre es simple pero hace que el camino salte entre alternativas parecidas.
 7. **¿Por qué 8 vecinos sin cortar esquinas?** Porque una diagonal entre dos celdas ocupadas en esquina deja pasar a un punto por donde el robot real no cabe.

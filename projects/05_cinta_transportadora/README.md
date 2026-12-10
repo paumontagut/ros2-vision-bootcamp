@@ -1,3 +1,5 @@
+[← Índice de proyectos](../README.md) · [← Anterior: 04 Punto de agarre RGB-D](../04_punto_de_agarre_rgbd/) · [Siguiente: 06 Paletizado →](../06_paletizado/)
+
 # 05 · Cinta transportadora, seguir, contar y recoger al vuelo
 
 > Una cámara cenital ve piezas de colores sobre una cinta. Les das un id estable, mides la velocidad de la cinta, cuentas cada pieza una sola vez y predices cuándo y dónde cruzará cada una la línea de recogida de un brazo que está fuera de la imagen. Aprendes tracking con predicción, regresión sobre muchos tracks y por qué el tiempo de una medida es el `stamp` de la imagen y no `now()`.
@@ -182,7 +184,7 @@ El error de la predicción crece con la distancia que falta. Un error relativo d
 
 ## Resultados
 
-Medido con `solve_offline.py` (15 fps, ruido de píxel 3, latencia simulada de media 81 ms y p95 156 ms). La verdad viene del simulador. El pipeline tarda 7,6 ms por frame de media (p95 12,6 ms).
+Medido con `solve_offline.py` (15 fps, ruido de píxel 3, latencia simulada de media 81 ms y p95 156 ms). La verdad viene del simulador. El pipeline tarda 7,4 ms por frame de media (p95 10,7 ms, varía un poco con la carga de la máquina).
 
 **Detección** (mundo denso, 60 frames, 321 piezas visibles):
 
@@ -214,14 +216,14 @@ Cómo leerlo:
 - **Error de y en el cruce.** 0,03 cm de media con Kalman en los tres escenarios.
 - **Eventos.** "Esperados" son los cruces reales de piezas que pasaron por la imagen. En `fast_drops` falta uno también con Kalman. Es una pieza que al arrancar ya estaba pasada la línea de compromiso y salió de la imagen antes de tener las 20 medidas que pide la regresión. Es un caso de arranque, no de régimen.
 
-**Captura de la ejecución en ROS 2** (mundo denso, `ROS_DOMAIN_ID=25`, sin ruido de píxel). [`capture_ros.py`](capture_ros.py) escucha 45 s, guarda las imágenes y compara cada `/conveyor/pick_events` con el cruce real sacado de `/sim/ground_truth`:
+**Captura de la ejecución en ROS 2** (mundo denso, `ROS_DOMAIN_ID=28`, sin ruido de píxel). [`capture_ros.py`](capture_ros.py) escucha 45 s, guarda las imágenes y compara cada `/conveyor/pick_events` con el cruce real sacado de `/sim/ground_truth`. Los números cambian un poco en cada ejecución.
 
 | Medida en ROS | Valor |
 | --- | --- |
-| Eventos de recogida recibidos / comprobados contra la verdad | 28 / 25 |
-| Error del instante de cruce | media +6,2 ms, máximo 69,4 ms |
-| Velocidad estimada | 0,1499 m/s (real 0,15) |
-| Latencia imagen a callback (`now() - stamp`) | unos 16 ms |
+| Eventos de recogida recibidos / comprobados contra la verdad | 29 / 26 |
+| Error del instante de cruce | media +7,8 ms, máximo 16,4 ms |
+| Velocidad estimada | entre 0,1499 y 0,1501 m/s (real 0,15) |
+| Latencia imagen a callback (`now() - stamp`) | unos 18 ms |
 
 ![captura de la ejecución en ROS 2, /conveyor/debug_image](img/ros_debug.png)
 
@@ -247,14 +249,14 @@ Con ROS 2:
 export PYTHONNOUSERSITE=1
 source /opt/ros/humble/setup.bash
 cd pipeline_ws
-colcon build --symlink-install --packages-select bootcamp_p05_conveyor
+colcon build --symlink-install --packages-up-to bootcamp_p05_conveyor
 source install/setup.bash
 ros2 launch bootcamp_p05_conveyor conveyor.launch.py
 ```
 
 - `PYTHONNOUSERSITE=1` hace que Python ignore los paquetes de `~/.local` (un NumPy 2 ahí rompe `cv_bridge`).
 - `--symlink-install` enlaza los `.py` y los `.yaml` en vez de copiarlos, así un cambio no necesita recompilar.
-- `--packages-select` compila solo este paquete.
+- `--packages-up-to` compila este paquete y los que necesita (`bootcamp_interfaces`, `bootcamp_pipeline` y `bootcamp_sim`), en el orden correcto. Con un workspace ya compilado entero puedes usar `--packages-select` para compilar solo este.
 - El launch arranca `sim_world` con `worlds/conveyor_dense.yaml` y el nodo `conveyor_tracker` con `config/params.yaml`.
 
 Argumentos del launch:
@@ -274,7 +276,7 @@ ros2 run rqt_image_view rqt_image_view /conveyor/debug_image
 python3 projects/05_cinta_transportadora/capture_ros.py --seconds 40   # guarda capturas y mide el error
 ```
 
-Qué deberías ver. En la imagen de depuración, cada pieza con `#id` y los segundos que le faltan para la línea de recogida, `ok` cuando ya se ha contado, el conteo arriba a la izquierda y `v belt = 15.0 cm/s`. En los eventos, `speed` cerca de 0,15 y `eta` cerca de 4,6 s.
+Qué deberías ver. En la imagen de depuración, cada pieza con `#id` y los segundos que le faltan para la línea de recogida, `ok` cuando ya se ha contado, el conteo arriba a la izquierda (por ejemplo `conteo: Ro 3 Ve 1 Az 1 Am 2  total 7`, con Ro rojo, Ve verde, Az azul y Am amarillo) y `v cinta = 15.0 cm/s`. En los eventos, `speed` cerca de 0,15 y `eta` cerca de 4,6 s.
 
 ## Variantes que te pueden pedir
 

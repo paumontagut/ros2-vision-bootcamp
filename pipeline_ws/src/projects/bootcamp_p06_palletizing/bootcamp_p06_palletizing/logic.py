@@ -443,9 +443,9 @@ def draw_plan(placements, pallet=(1.2, 0.8), px_per_m: int = 500, sequence=None,
             cv2.putText(img, label, (c[0] - tw // 2, c[1] + th // 2), font, 0.55, tc, 1, cv2.LINE_AA)
     if arm_xy is not None:
         cv2.circle(img, px(*arm_xy), 12, (60, 60, 60), -1)
-        cv2.putText(img, "arm", (px(*arm_xy)[0] + 16, px(*arm_xy)[1] + 6), font, 0.5, (60, 60, 60), 1, cv2.LINE_AA)
+        cv2.putText(img, "brazo", (px(*arm_xy)[0] + 16, px(*arm_xy)[1] + 6), font, 0.5, (60, 60, 60), 1, cv2.LINE_AA)
     if unplaced_count:
-        cv2.putText(img, f"{unplaced_count} box(es) do not fit", (8, H - 10), font, 0.5, (30, 30, 200), 1,
+        cv2.putText(img, f"{unplaced_count} caja(s) no caben", (8, H - 10), font, 0.5, (30, 30, 200), 1,
                     cv2.LINE_AA)
     return img, view
 

@@ -1,6 +1,6 @@
 # Control y decisión · chuleta
 
-Lo que va entre "tengo una detección" y "el robot hace algo". Funciones probadas en [`snippets/control_utils.py`](../snippets/control_utils.py). El nodo completo está en [`follower.py`](../pipeline_ws/src/bootcamp_pipeline/bootcamp_pipeline/follower.py).
+Lo que va entre "tengo una detección" y "el robot hace algo". Funciones probadas en [`snippets/control_utils.py`](../snippets/control_utils.py) (y `ExpFilter` en [`algo_utils.py`](../snippets/algo_utils.py)). El nodo completo está en [`follower.py`](../pipeline_ws/src/bootcamp_pipeline/bootcamp_pipeline/follower.py).
 
 ## Reglas que evitan el 90% de los problemas
 
@@ -67,7 +67,7 @@ SEARCH ─────────────────────▶ CENTER
   └────── perdido > timeout ─────┴──────────────────────────────┘
 ```
 
-Implementada en `FollowerLogic.step(detection, t) -> (state, lin, ang)`. Claves:
+Implementada en `FollowerLogic.step(detection, t) -> (state, lin, ang)` de `control_utils.py` (el paso a `DONE` es con el 90 % del área objetivo). Claves:
 - Cada estado tiene **condición de salida** y **timeout**. Nunca te quedes atascado.
 - Perder el objetivo un instante no cambia de estado (dentro del timeout se queda quieto). Perderlo más tiempo vuelve a `SEARCH`.
 - **Publica el estado** (`/follower/state`) y dibújalo en la imagen de debug. Es lo primero que mirarás.

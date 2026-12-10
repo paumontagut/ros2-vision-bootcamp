@@ -1,19 +1,19 @@
 # ROS 2 + Visión + Algoritmos · bootcamp práctico
 
-Referencia de estudio y caja de herramientas para pruebas técnicas de robótica: un pipeline que une **visión**, **algoritmos** y **ROS 2**. Teoría explicada desde cero, proyectos resueltos con resultados medidos, código probado para copiar y un simulador para practicar en lazo cerrado.
+Referencia de estudio y caja de herramientas para pruebas técnicas de robótica, con un pipeline que une **visión**, **algoritmos** y **ROS 2**. Teoría explicada desde cero, proyectos resueltos con resultados medidos, código probado para copiar y un simulador para practicar en lazo cerrado.
 
 Todo en Python (`rclpy`, OpenCV, NumPy), con un paquete equivalente en C++. Probado en ROS 2 Humble con OpenCV 4.5.4 y 5.0.
 
 ![RViz con el simulador del repo](docs/img/captura_rviz.png)
 
-**¿Primera vez aquí?** Empieza por la [ruta de estudio](docs/00_ruta_de_estudio.md): tiene un plan de 30 y de 90 minutos y una autoevaluación.
+**¿Primera vez aquí?** Empieza por la [ruta de estudio](docs/00_ruta_de_estudio.md). Tiene un plan de 30 y de 90 minutos y una autoevaluación.
 
 ## Qué hay
 
 | Carpeta | Qué encuentras |
 | --- | --- |
 | [`docs/`](docs) | Guías: qué es cada cosa, por qué y cómo se hace |
-| [`projects/`](projects) | 7 problemas típicos de prueba resueltos de principio a fin, con figuras y métricas reales |
+| [`projects/`](projects/README.md) | 7 problemas típicos de prueba resueltos de principio a fin, con figuras y métricas reales |
 | [`snippets/`](snippets) | Funciones sin ROS para copiar (visión, algoritmos, control), con tests |
 | [`templates/`](templates) | Un archivo por patrón de ROS 2, ejecutable tal cual |
 | [`tools/`](tools) | Ajustar HSV, guardar imágenes, sacar imágenes de un rosbag, comprobar enlaces |
@@ -39,7 +39,7 @@ Todo en Python (`rclpy`, OpenCV, NumPy), con un paquete equivalente en C++. Prob
 
 ## Proyectos resueltos
 
-Cada proyecto tiene: el enunciado como te lo darían, cómo pensarlo en los primeros 10 minutos, la arquitectura de nodos, la solución paso a paso, resultados medidos contra la verdad del simulador, cómo ejecutarlo (con y sin ROS), variantes, errores típicos y preguntas de entrevista.
+Cada proyecto tiene el enunciado como te lo darían, cómo pensarlo en los primeros 10 minutos, la arquitectura de nodos, la solución paso a paso, resultados medidos contra la verdad del simulador, cómo ejecutarlo (con y sin ROS), variantes, errores típicos y preguntas de entrevista. El [índice de proyectos](projects/README.md) los enseña con una imagen y su nivel de dificultad.
 
 | # | Proyecto | Practica |
 | --- | --- | --- |
@@ -73,29 +73,36 @@ Cada proyecto tiene: el enunciado como te lo darían, cómo pensarlo en los prim
 ## Arrancar
 
 ```bash
+export PYTHONNOUSERSITE=1                # ignora paquetes de ~/.local (ver el aviso de abajo)
 cd pipeline_ws
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 source install/setup.bash
 
+# cada uno en su terminal (con el export y los dos source de arriba)
 ros2 launch bootcamp_sim sim.launch.py rviz:=true                # simulador + RViz
 ros2 launch bootcamp_pipeline pipeline.launch.py                 # pipeline de color con cámara falsa
 ros2 launch bootcamp_pipeline aruco.launch.py                    # marcador → pose en base_link
 ros2 launch bootcamp_cpp cpp_detector.launch.py                  # detector en C++
 ```
 
-Cada proyecto tiene su propio launch (mira su README). Para ver imágenes: `ros2 run rqt_image_view rqt_image_view`.
+Cada proyecto tiene su propio launch (mira su README). Para ver imágenes, `ros2 run rqt_image_view rqt_image_view`.
 
-**Si los nodos mueren al arrancar con `_ARRAY_API not found`**, hay un NumPy 2 instalado con pip que tapa el del sistema. Haz `export PYTHONNOUSERSITE=1` antes del `source` (ver [08](docs/08_problemas_frecuentes.md)).
+**Si los nodos mueren al arrancar con `_ARRAY_API not found`**, hay un NumPy 2 instalado con pip que tapa el del sistema. Por eso el bloque de arriba empieza con `export PYTHONNOUSERSITE=1`, que hay que hacer antes del `source` en cada terminal (ver [08](docs/08_problemas_frecuentes.md)).
 
 ## Tests
 
+Desde la raíz del repo (no hace falta ROS):
+
 ```bash
-cd snippets && python3 -m unittest test_snippets                        # funciones de visión, algoritmos y control
-cd pipeline_ws/src/bootcamp_sim && python3 -m unittest discover -s test  # geometría del simulador
-python3 projects/<proyecto>/test_*.py                                    # cada proyecto
-python3 tools/check_links.py                                            # enlaces de toda la documentación
+export PYTHONNOUSERSITE=1
+(cd snippets && python3 -m unittest test_snippets)                        # funciones de visión, algoritmos y control
+(cd pipeline_ws/src/bootcamp_sim && python3 -m unittest discover -s test)  # geometría del simulador
+for t in projects/*/test_*.py; do python3 "$t"; done                      # los tests de cada proyecto
+python3 tools/check_links.py                                              # enlaces de toda la documentación
 ```
+
+Los paréntesis hacen el `cd` en una subshell, así sigues en la raíz para el siguiente comando.
 
 ## Las 5 reglas del día
 

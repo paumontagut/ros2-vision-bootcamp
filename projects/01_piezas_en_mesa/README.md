@@ -1,3 +1,5 @@
+[← Índice de proyectos](../README.md) · [Siguiente: 02 Docking con ArUco →](../02_docking_aruco/)
+
 # 01 · Piezas de colores sobre una mesa con cámara cenital
 
 > Localizar piezas de colores en una mesa vista desde arriba, dar su posición en metros respecto al robot y decidir en qué orden recogerlas. Aprendes las dos formas de pasar de píxel a metros (homografía y pinhole), a medir su error de verdad y a corregir el paralaje por la altura de la pieza.
@@ -80,7 +82,7 @@ El clásico es `cv2.watershed`, pero la versión de OpenCV inunda según diferen
 
 **Quedarse con la cara superior.** Desde arriba, una pieza que no está justo debajo de la cámara enseña también uno o dos lados. Los lados reciben menos luz. `top_face_mask` se queda con los píxeles con brillo (V de HSV) por encima del 85 % del percentil 95 del blob. Si eso deja menos del 30 % del blob (pieza justo bajo la cámara o luz plana), usa el blob entero.
 
-**Marcar las parciales.** Si el blob toca el borde de la imagen, su centroide está mal. Se marca como `partial`, se dibuja en gris y nunca entra en la lista de recogida.
+**Marcar las parciales.** Si el blob toca el borde de la imagen, su centroide está mal. Se marca como parcial (lista `result.partial`), se dibuja en gris y nunca entra en la lista de recogida.
 
 ![Máscaras, piezas juntas y cara superior](img/01_deteccion.png)
 
@@ -126,7 +128,7 @@ El nadir es el punto de la mesa justo debajo de la cámara. A 0,45 m del nadir e
 La corrección depende del método.
 
 - **Pinhole**: intersecta con z = h en vez de z = 0. Es cambiar un número.
-- **Homografía**: la homografía solo vale para el plano de las marcas. El punto real está en el segmento entre el centro de la cámara C y el punto que da la homografía, a la fracción (C_z − h) / C_z. C se calcula con `solvePnP` usando las mismas 4 marcas y `K` (`camera_center_from_marks`). Sale (0,400, 0,000, 1,000) m, que es exactamente la verdad.
+- **Homografía**: la homografía solo vale para el plano de las marcas. El punto real está en el segmento entre el centro de la cámara C y el punto que da la homografía, a la fracción (C_z − h) / C_z. C se calcula con `solvePnP` usando las mismas 4 marcas y `K` (`camera_center_from_marks`). Sale `(0.400, 0.000, 1.000)` m, que es exactamente la verdad.
 
 ```python
 p = cv2.perspectiveTransform(np.array([[[u, v]]]), H)[0, 0]   # hit on the table plane
@@ -240,7 +242,7 @@ La última fila es la pregunta trampa. Si la pinza deja cada pieza en una caja f
 Sin ROS (genera todas las figuras de `img/` y escribe las tablas en la terminal).
 
 ```bash
-export PYTHONNOUSERSITE=1                       # avoid the NumPy 2 in ~/.local
+export PYTHONNOUSERSITE=1                       # ignora el NumPy 2 de ~/.local
 python3 projects/01_piezas_en_mesa/solve_offline.py
 python3 projects/01_piezas_en_mesa/test_piezas.py     # 14 tests
 ```
@@ -250,10 +252,10 @@ Con ROS 2 Humble.
 ```bash
 cd pipeline_ws
 source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-select bootcamp_sim bootcamp_pipeline bootcamp_p01_piezas
+colcon build --symlink-install --packages-up-to bootcamp_p01_piezas
 source install/setup.bash
 
-ros2 launch bootcamp_p01_piezas pieces.launch.py                                  # homography, greedy
+ros2 launch bootcamp_p01_piezas pieces.launch.py                                  # homografía y ruta voraz (por defecto)
 ros2 launch bootcamp_p01_piezas pieces.launch.py method:=pinhole order:=color
 ros2 launch bootcamp_p01_piezas pieces.launch.py height_correction:=false noise:=8.0
 ```
@@ -261,13 +263,13 @@ ros2 launch bootcamp_p01_piezas pieces.launch.py height_correction:=false noise:
 En otra terminal (con el mismo `source`).
 
 ```bash
-ros2 topic echo /pieces/poses --once            # 10 poses in base_link, first one about (0.25, 0.15)
-ros2 topic hz /pieces/poses                     # around 10 Hz
+ros2 topic echo /pieces/poses --once            # 10 poses en base_link, la primera hacia (0.25, 0.15)
+ros2 topic hz /pieces/poses                     # unos 10 Hz
 ros2 run rqt_image_view rqt_image_view /pieces/debug_image
-rviz2                                           # Fixed Frame base_link, Add > By topic > /pieces/markers and /pieces/poses
+rviz2                                           # Fixed Frame base_link, Add > By topic > /pieces/markers y /pieces/poses
 ```
 
-Deberías ver 10 piezas numeradas del 1 al 10 con su posición en cm, la verde del borde izquierdo en gris con la etiqueta `partial`, y en RViz una esfera por pieza con su número encima. Con `height_correction:=false` los números de la imagen de debug se van hasta 2 cm hacia fuera.
+Deberías ver 10 piezas numeradas del 1 al 10 con su posición en cm, la verde del borde izquierdo en gris con la etiqueta `parcial`, y en RViz una esfera por pieza con su número encima. Con `height_correction:=false` los números de la imagen de debug se van hasta 2 cm hacia fuera.
 
 ## Variantes que te pueden pedir
 

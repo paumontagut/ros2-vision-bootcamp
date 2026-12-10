@@ -1,3 +1,5 @@
+[← Índice de proyectos](../README.md) · [← Anterior: 03 Seguidor visual](../03_seguidor_visual/) · [Siguiente: 05 Cinta transportadora →](../05_cinta_transportadora/)
+
 # 04 · Punto de agarre de cajas con una cámara RGB-D inclinada
 
 > Con color y profundidad de una cámara que mira en diagonal a una mesa, encontrar cada caja y dar a un brazo el centro de su cara superior, el yaw de agarre y la apertura de pinza, todo en `base_link`. Aprendes a sincronizar RGB-D, a pasar de píxeles a metros sin que la perspectiva te engañe y a que el ruido de profundidad no te mueva el agarre.
@@ -36,7 +38,7 @@
 
 - El agarre es desde arriba con una pinza paralela. Basta el yaw (giro alrededor de z), no una orientación 3D completa. Los dedos cierran sobre el lado corto, así que el yaw publicado es la dirección del lado largo.
 - La orientación se mide **en metros sobre el plano de la mesa**, nunca en la imagen. Con la cámara inclinada un rectángulo se ve como un trapecio y los ángulos de la imagen no son los del mundo.
-- La cara superior es horizontal. Esto es un dato muy valioso: basta estimar **un número** con la profundidad (la altura) y el resto sale de los rayos de los píxeles, que no tienen ruido.
+- La cara superior es horizontal. Esto es un dato muy valioso, porque basta estimar **un número** con la profundidad (la altura) y el resto sale de los rayos de los píxeles, que no tienen ruido.
 
 **Preguntas al evaluador.**
 
@@ -124,7 +126,7 @@ cv2.watershed(bgr, markers)
 part = largest_component((markers == j) & (region > 0))
 ```
 
-Un detalle que costó un rato: `cv2.watershed` inunda en orden FIFO. Si pones una semilla de "fondo" pegada a la región, se come las zonas de color uniforme antes de que lleguen las semillas de las cajas. Por eso no hay semilla de fondo. Las semillas inundan toda la imagen y el resultado se recorta con la máscara de la cara superior.
+Un detalle que costó un rato. `cv2.watershed` inunda en orden FIFO. Si pones una semilla de "fondo" pegada a la región, se come las zonas de color uniforme antes de que lleguen las semillas de las cajas. Por eso no hay semilla de fondo. Las semillas inundan toda la imagen y el resultado se recorta con la máscara de la cara superior.
 
 ### 3. Nube de puntos en `base_link`
 
@@ -156,7 +158,7 @@ graspable = opening <= gripper_max
 - **Huella.** En lugar de usar el (x, y) de cada punto 3D, que hereda el ruido de profundidad, se corta el rayo de cada píxel con el plano horizontal `z = altura`. El rayo depende solo de K y de T, no tiene ruido. Es usar lo que sabes del problema (la cara es horizontal) para no depender de una medida ruidosa.
 - **Centro.** El centro del rectángulo mínimo, no la media de los puntos. Los píxeles cercanos a la cámara cubren menos superficie, así que la media de puntos por píxel tira hacia la cámara.
 - **Yaw.** Dirección del lado largo del `minAreaRect`, plegada a (-90°, 90°] porque un eje no tiene sentido (0° y 180° son el mismo agarre). Se compara con PCA (eje de mayor varianza de los puntos).
-- **Apertura.** Lado corto más 2 cm. Si supera 10 cm la caja se marca "TOO WIDE" y no se publica en `/grasp/poses`.
+- **Apertura.** Lado corto más 2 cm. Si supera 10 cm la caja se marca "NO CABE" y no se publica en `/grasp/poses`.
 
 **Por qué en metros y no en píxeles.** La cámara inclinada comprime las distancias hacia el fondo de la imagen. Un rectángulo en la mesa se ve como un trapecio, y su lado "largo" en la imagen puede ser el corto en la realidad.
 
@@ -174,7 +176,7 @@ En la imagen de arriba la flecha roja es el yaw de agarre (lado largo) y las bar
 
 Todo medido con `solve_offline.py` contra la verdad del archivo del mundo. Las estimaciones se emparejan con las cajas reales con el algoritmo húngaro (distancia en x, y).
 
-**Sin ruido, método final (rayos + plano, mediana, erosión 2 px).** 7 de 7 cajas encontradas, 116 ms por fotograma en Python (medido en un portátil con otros procesos).
+**Sin ruido, método final (rayos + plano, mediana, erosión 2 px).** 7 de 7 cajas encontradas, unos 115 ms por fotograma en Python (medido en un portátil, varía con la carga).
 
 | caja | x, y, z (m) | err xy (mm) | err z (mm) | yaw (°) | err yaw (°) | err yaw en píxeles (°) | ancho mm (err) | apertura (mm) | cabe |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -203,13 +205,13 @@ Todo medido con `solve_offline.py` contra la verdad del archivo del mundo. Las e
 | blue_small | 0.6 | 0.7 | 0.30 | 1.5 | 0.5 | 0.2 | 0.30 | 1.4 |
 | yellow | 1.3 | 0.4 | 0.49 | 2.9 | 1.4 | 0.5 | 0.49 | 2.9 |
 
-Con ruido el resultado casi no cambia, e incluso mejora un poco la altura: el ruido rompe el sesgo de la profundidad constante por cara y la mediana lo promedia. Las 7 cajas se detectan en las 20 repeticiones.
+Con ruido el resultado casi no cambia, e incluso mejora un poco la altura, porque el ruido rompe el sesgo de la profundidad constante por cara y la mediana lo promedia. Las 7 cajas se detectan en las 20 repeticiones.
 
 ### Ruido: media frente a mediana y erosión
 
 ![Ruido de profundidad](img/07_ruido_profundidad.png)
 
-A la derecha, las alturas de la cara superior de `red` sin erosionar. Con ruido aparece una cola hacia abajo: son los píxeles del borde que mezclan la caja con la mesa del fondo ("flying pixels"). La media se va hacia esa cola. La mediana casi no se mueve.
+A la derecha, las alturas de la cara superior de `red` sin erosionar. Con ruido aparece una cola hacia abajo, que son los píxeles del borde que mezclan la caja con la mesa del fondo ("flying pixels"). La media se va hacia esa cola. La mediana casi no se mueve.
 
 ![Media vs mediana](img/08_media_vs_mediana.png)
 
@@ -226,7 +228,7 @@ Media de |error| sobre las 7 cajas y 20 repeticiones, método rayos + plano:
 
 Lo que enseña la tabla:
 
-- Con ruido gaussiano puro la media es igual o algo mejor que la mediana. Es lo esperado: la media es el estimador óptimo para ruido gaussiano.
+- Con ruido gaussiano puro la media es igual o algo mejor que la mediana. Es lo esperado, porque la media es el estimador óptimo para ruido gaussiano.
 - Con píxeles mezclados (outliers) la mediana gana: 1,8 mm frente a 2,2 mm de altura sin erosionar.
 - **Erosionar 2 px gana a las dos.** Quita los píxeles mezclados antes de calcular nada, y entonces media y mediana dan lo mismo. La mediana sigue siendo un seguro barato por si la erosión no basta.
 - Un error de altura se convierte en error de posición. Si la altura está mal, el rayo corta el plano en otro sitio. Por eso xy empeora de 1,6 a 3,2 mm cuando la altura empeora.
@@ -271,7 +273,7 @@ python3 projects/04_punto_de_agarre_rgbd/test_grasp.py         # 13 tests
 export PYTHONNOUSERSITE=1
 source /opt/ros/humble/setup.bash
 cd pipeline_ws
-colcon build --symlink-install --packages-select bootcamp_p04_grasp
+colcon build --symlink-install --packages-up-to bootcamp_p04_grasp
 source install/setup.bash
 ros2 launch bootcamp_p04_grasp grasp.launch.py
 ```
@@ -286,7 +288,7 @@ ros2 param set /grasp_detector erode_px 0                   # cambiar parámetro
 rviz2                                                       # Fixed Frame base_link, añadir PoseArray /grasp/poses y MarkerArray /grasp/markers
 ```
 
-Qué deberías ver: en el log `7 boxes, 6 graspable` cada 5 s. En la imagen, 7 cajas con su número, flecha roja y dedos verdes, y la azul grande con contorno rojo y "TOO WIDE" en la leyenda.
+Qué deberías ver. En el log `7 boxes, 6 graspable` cada 5 s. En la imagen, 7 cajas con su número, flecha roja y dedos verdes, y la azul grande con contorno rojo y "NO CABE" en la leyenda.
 
 ## Variantes que te pueden pedir
 
@@ -322,7 +324,7 @@ Qué deberías ver: en el log `7 boxes, 6 graspable` cada 5 s. En la imagen, 7 c
 5. **¿Cómo sincronizas color y profundidad?** `message_filters.ApproximateTimeSynchronizer` con los tres topics y un `slop` de 50 ms. Exact solo sirve si los tres salen con el mismo stamp exacto.
 6. **¿Cómo separas dos cajas pegadas?** Si tienen distinta altura, por el salto de profundidad. Si son iguales, la transformada de distancia da un núcleo por caja y watershed reparte los píxeles a partir de esos núcleos.
 7. **¿Qué orientación publicas y por qué?** Solo yaw, como cuaternión `(0, 0, sin(yaw/2), cos(yaw/2))`. El agarre es vertical, así que roll y pitch los fija el brazo. El yaw es el del lado largo para que los dedos cierren sobre el corto.
-8. **¿Cómo sabes que funciona?** Contra la verdad del simulador: error medio por caja en mm y grados, con y sin ruido, con 20 semillas fijas. Y con tests que fallan si cualquier caja se sale de 5 mm, 5 mm, 2° y 5 mm.
+8. **¿Cómo sabes que funciona?** Contra la verdad del simulador, con el error medio por caja en mm y grados, con y sin ruido, con 20 semillas fijas. Y con tests que fallan si cualquier caja se sale de 5 mm, 5 mm, 2° y 5 mm.
 
 ## Archivos
 

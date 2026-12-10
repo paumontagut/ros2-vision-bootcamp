@@ -9,6 +9,7 @@ Un simulador pequeño, hecho para practicar visión con ROS 2 en lazo cerrado si
 ## Arrancar
 
 ```bash
+export PYTHONNOUSERSITE=1 && source /opt/ros/humble/setup.bash
 cd pipeline_ws && colcon build --symlink-install && source install/setup.bash
 ros2 launch bootcamp_sim sim.launch.py                    # mundo "arena"
 ros2 launch bootcamp_sim sim.launch.py world:=table        # mesa vista desde arriba
@@ -86,14 +87,14 @@ Mundos incluidos: [`arena`](../pipeline_ws/src/bootcamp_sim/worlds/arena.yaml), 
 El núcleo, [`sim_core.py`](../pipeline_ws/src/bootcamp_sim/bootcamp_sim/sim_core.py), solo usa NumPy y OpenCV. Sirve para probar algoritmos en un bucle de Python normal, mucho más rápido que lanzar nodos, y es lo que usan los `solve_offline.py` de los proyectos:
 
 ```python
-import sys, yaml
+import sys, cv2, yaml
 sys.path.insert(0, "pipeline_ws/src/bootcamp_sim")
 from bootcamp_sim.sim_core import world_from_dict, render, top_view, world_to_optical, optical_to_world
 
 world = world_from_dict(yaml.safe_load(open("pipeline_ws/src/bootcamp_sim/worlds/arena.yaml")))
 for step in range(100):
     img, depth_mm = render(world)            # lo que vería la cámara ahora
-    v, w = my_controller(img, depth_mm)      # tu lógica
+    v, w = my_controller(img, depth_mm)      # tu lógica (función tuya que devuelve v, w)
     world.robot.command(v, w)
     world.step(0.1)                          # avanza 0,1 s el robot y los objetos
 cv2.imwrite("top.png", top_view(world))
@@ -114,4 +115,4 @@ Funciones útiles para comprobar resultados contra la verdad:
 
 Precisión medida: un ArUco de 15 cm visto en ángulo a 1,8 m sale con 3 mm de error de posición. Visto exactamente de frente, el error sube a unos 2 cm a 1,5 m por la ambigüedad de PnP con marcadores planos ([03_vision.md](03_vision.md#pose-de-un-marcador-pnp)). Un punto del suelo retroproyectado con la profundidad cae en el plano con menos de 2 mm de error. Los tests están en [`test/test_sim_core.py`](../pipeline_ws/src/bootcamp_sim/test/test_sim_core.py).
 
-Limitaciones: no hay sombras, ni oclusiones parciales perfectas entre caras, ni física de choques (el robot atraviesa las cajas). Es para practicar percepción y control, no dinámica.
+Limitaciones. No hay sombras, ni oclusiones parciales perfectas entre caras, ni física de choques (el robot atraviesa las cajas). Es para practicar percepción y control, no dinámica.

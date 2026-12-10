@@ -24,6 +24,8 @@ Para hablar con propiedad al explicar lo que haces.
 | `use_sim_time` | Los nodos usan el reloj de `/clock` (simulador o bag) en vez del real |
 | Frame / TF | Sistema de coordenadas / transformación entre dos sistemas |
 | REP 103 | Convención de ejes: x delante, y izquierda, z arriba. En frames ópticos: z delante, x derecha, y abajo |
+| Odometría | Estimación de la pose del robot integrando sus ruedas o IMU. Continua pero acumula error (deriva) |
+| Stamp | Instante de captura que lleva el `header` de un mensaje. Para una imagen, el de la foto, no el de llegada |
 | `map`, `odom`, `base_link` | Mundo fijo (sin deriva, con saltos) / odometría (continua, con deriva) / el robot |
 | Static transform | TF que no cambia (montaje de la cámara), publicado una vez en `/tf_static` |
 | Cuaternión | Rotación como (x, y, z, w). Identidad (0, 0, 0, 1) |
@@ -36,6 +38,10 @@ Para hablar con propiedad al explicar lo que haces.
 | Morfología | Abrir (quitar puntos sueltos) y cerrar (rellenar huecos) una máscara |
 | Momentos | Sumas sobre un contorno. Centroide = (m10/m00, m01/m00) |
 | Homografía | Mapeo entre dos planos (imagen y mesa o suelo) |
+| Paralaje | Error al tratar un punto con altura como si estuviera en el suelo. Crece con su altura y con la distancia al centro de la imagen |
+| Nadir | El punto del suelo justo debajo de la cámara |
+| Transformada de distancia | Imagen donde cada píxel vale su distancia al fondo. Sirve para separar objetos que se tocan |
+| Watershed | Segmentación que hace crecer semillas hasta que chocan entre sí. Separa objetos pegados |
 | PnP | Pose 3D de un objeto a partir de puntos 2D de la imagen con su posición 3D conocida |
 | `rvec`, `tvec` | Rotación (eje por ángulo) y traslación que da OpenCV |
 | ArUco / AprilTag | Marcadores cuadrados con id, para pose 3D fácil |
@@ -49,4 +55,11 @@ Para hablar con propiedad al explicar lo que haces.
 | EMA | Media exponencial: suaviza dando más peso a lo reciente |
 | Filtro de Kalman | Predice con un modelo y corrige con cada medida, ponderando la incertidumbre |
 | A* | Búsqueda de camino más corto con heurística |
+| Dijkstra | A* sin heurística. Mismo camino, explora más |
+| Rejilla de ocupación | Mapa en celdas libres u ocupadas (`nav_msgs/OccupancyGrid`) |
+| Inflado | Engordar los obstáculos con el radio del robot para planificar como si fuera un punto |
+| Pure pursuit | Seguidor de caminos que persigue un punto a distancia fija por delante sobre el camino |
+| Lazo cerrado | Medir, calcular el error y corregir en cada ciclo (frente a lazo abierto, mandar y esperar) |
+| Tracking | Mantener la identidad (id) de cada objeto entre imágenes |
+| Standoff | Punto de espera delante de un objetivo (por ejemplo sobre la normal de un marcador) antes de la maniobra final |
 | Asignación húngara | Emparejamiento de coste mínimo entre dos conjuntos (n³) |

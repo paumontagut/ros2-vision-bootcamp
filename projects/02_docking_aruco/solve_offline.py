@@ -128,7 +128,7 @@ def run_case(name: str, start, strategy: str = "dock", hide=None, record: bool =
                 run.meas.append((pending.x, pending.y, pending.yaw, pending.range_m))
             last_debug = draw_debug(bgr, target, ignored, K, None, params.marker_size, state, info)
             if hidden:
-                cv2.putText(last_debug, "dock hidden (occlusion)", (8, 466), cv2.FONT_HERSHEY_SIMPLEX,
+                cv2.putText(last_debug, "estacion oculta (oclusion)", (8, 466), cv2.FONT_HERSHEY_SIMPLEX,
                             0.6, (0, 0, 220), 2)
             if record and (k // CAM_EVERY) % 2 == 0:
                 run.frames.append((t, composite(world, last_debug, logic.goal)))
@@ -185,7 +185,7 @@ def run_case(name: str, start, strategy: str = "dock", hide=None, record: bool =
 
 def composite(world, debug_bgr, goal) -> np.ndarray:
     """Top view (left) and camera debug view (right), same height."""
-    extra = [] if goal is None else [(goal.x, goal.y, (200, 0, 200), "goal")]
+    extra = [] if goal is None else [(goal.x, goal.y, (200, 0, 200), "objetivo")]
     top = top_view(world, extent=EXTENT, px_per_m=80, extra_points=extra)
     h = 360
     top = cv2.resize(top, (int(top.shape[1] * h / top.shape[0]), h), interpolation=cv2.INTER_AREA)
@@ -209,12 +209,12 @@ def draw_world(ax, world, zoom=None):
         h = o.size[0] / 2
         ax.plot([o.x + s * h, o.x - s * h], [o.y - c * h, o.y + c * h], color="k" if dock else "0.3", lw=4)
         ax.add_patch(FancyArrow(o.x, o.y, 0.3 * c, 0.3 * s, width=0.01, head_width=0.06, color="k"))
-        label = f"id {o.marker_id} (dock)" if dock else f"id {o.marker_id} (distractor)"
+        label = f"id {o.marker_id} (estación)" if dock else f"id {o.marker_id} (distractor)"
         ax.text(o.x + 0.35 * c - 0.1, o.y + 0.35 * s + 0.12, label, fontsize=9, ha="right" if c < 0 else "left",
                 clip_on=True)
         if dock:
             g = standoff_goal(Pose2D(o.x, o.y, o.yaw), 0.40)
-            ax.plot(g.x, g.y, "o", mfc="none", mec="tab:green", ms=10, mew=2, label="standoff point (0.40 m)")
+            ax.plot(g.x, g.y, "o", mfc="none", mec="tab:green", ms=10, mew=2, label="punto de standoff (0,40 m)")
     if zoom:
         ax.set_xlim(zoom[0], zoom[1])
         ax.set_ylim(zoom[2], zoom[3])

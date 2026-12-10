@@ -440,7 +440,7 @@ def fig_order(world, located):
 
 
 def fig_hero(img, result, world):
-    dbg = draw_debug(img, result, None, "homography + height correction")
+    dbg = draw_debug(img, result, None, "homografia + correccion de altura")
     fig, axs = plt.subplots(1, 2, figsize=(14, 5.4), gridspec_kw=dict(width_ratios=[1.33, 1]))
     axs[0].imshow(bgr2rgb(dbg))
     axs[0].set_title("Imagen de debug: orden de recogida y posición en cm (base_link)")

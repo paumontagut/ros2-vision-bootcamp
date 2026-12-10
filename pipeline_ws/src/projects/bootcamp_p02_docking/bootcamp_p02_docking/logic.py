@@ -187,13 +187,13 @@ def draw_debug(bgr: np.ndarray, target: MarkerDetection | None, ignored: list[Ma
         pts = d.corners.astype(np.int32).reshape(-1, 1, 2)
         cv2.polylines(img, [pts], True, (150, 150, 150), 2)
         x, y = d.corners[0]
-        _label(img, f"id {d.marker_id} ignored", x, y - 10, (90, 90, 90), 0.5)
+        _label(img, f"id {d.marker_id} ignorado", x, y - 10, (90, 90, 90), 0.5)
     if target is not None:
         pts = target.corners.astype(np.int32).reshape(-1, 1, 2)
         cv2.polylines(img, [pts], True, (0, 200, 0), 3)
         cv2.drawFrameAxes(img, np.asarray(K, float).reshape(3, 3), dist, target.rvec, target.tvec, marker_size / 2)
         x, y = target.corners[0]
-        _label(img, f"id {target.marker_id} dock {np.linalg.norm(target.tvec):.2f} m", x, y - 10, (0, 140, 0))
+        _label(img, f"id {target.marker_id} estacion {np.linalg.norm(target.tvec):.2f} m", x, y - 10, (0, 140, 0))
     cv2.rectangle(img, (0, 0), (img.shape[1], 34), (30, 30, 30), -1)
     cv2.putText(img, state, (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.75, STATE_COLORS.get(state, (255, 255, 255)), 2)
     cv2.putText(img, info, (150, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (235, 235, 235), 1)
@@ -400,10 +400,10 @@ class DockingLogic:
         APPROACH it can leave the field of view on purpose (driving to the side of it).
         """
         if self.last_seen is None:
-            return "never seen"
+            return "nunca visto"
         unseen = t - self.last_seen
         if unseen > self.p.memory_timeout:
-            return f"not seen for {unseen:.1f} s"
+            return f"sin verlo {unseen:.1f} s"
         m = self.filter.pose()
         if m is None or not expected_visible(robot, m, self.p.mount_x, self.p.half_fov, self.p.marker_size / 2):
             self.visible_since = None
@@ -411,7 +411,7 @@ class DockingLogic:
         if self.visible_since is None:
             self.visible_since = t
         if min(unseen, t - self.visible_since) > self.p.lost_timeout:
-            return f"should be visible, not seen for {min(unseen, t - self.visible_since):.1f} s"
+            return f"deberia verse, sin verlo {min(unseen, t - self.visible_since):.1f} s"
         return ""
 
     # -------------------------------------------------------------- main step
@@ -434,22 +434,22 @@ class DockingLogic:
                 if marker is not None:        # turn towards where it was last seen
                     xr, yr = to_robot_frame(robot, marker.x, marker.y)
                     self.search_dir = 1.0 if yr >= 0 else -1.0
-                self._go(t, self.SEARCH, "lost: " + reason)
+                self._go(t, self.SEARCH, "perdido: " + reason)
                 marker = None
         elapsed = t - self.t_state
 
         if self.state == self.SEARCH:
             if confirmed and marker is not None:
-                self._go(t, self.APPROACH, f"target confirmed {p.confirm_frames} frames")
+                self._go(t, self.APPROACH, f"objetivo confirmado {p.confirm_frames} frames")
                 elapsed = 0.0
             elif elapsed > p.search_timeout:
-                self._go(t, self.FAILED, "search timeout")
+                self._go(t, self.FAILED, "timeout de busqueda")
             else:
-                return StepOutput(self.state, 0.0, self.search_dir * p.search_speed, None, marker, "turning")
+                return StepOutput(self.state, 0.0, self.search_dir * p.search_speed, None, marker, "girando")
 
         if self.state == self.APPROACH:
             if elapsed > p.approach_timeout:
-                self._go(t, self.SEARCH, "approach timeout")
+                self._go(t, self.SEARCH, "timeout de aproximacion")
                 return StepOutput(self.state, 0.0, 0.0)
             if not self.latched:
                 self.goal = standoff_goal(marker, p.standoff)
@@ -459,32 +459,33 @@ class DockingLogic:
             v, w, arrived = go_to_point(xr, yr, k_lin=p.k_lin, k_ang=p.k_ang,
                                         max_lin=p.max_lin, max_ang=p.max_ang, tol=p.pos_tol)
             if not arrived:
-                return StepOutput(self.state, v, w, self.goal, marker, f"goal {math.hypot(xr, yr):.2f} m")
-            self._go(t, self.ALIGN, "standoff point reached")
+                return StepOutput(self.state, v, w, self.goal, marker, f"objetivo a {math.hypot(xr, yr):.2f} m")
+            self._go(t, self.ALIGN, "punto de standoff alcanzado")
             elapsed = 0.0
 
         if self.state == self.ALIGN:
             if elapsed > p.align_timeout:
-                self._go(t, self.SEARCH, "align timeout")
+                self._go(t, self.SEARCH, "timeout de alineado")
                 return StepOutput(self.state, 0.0, 0.0)
             err = wrap_angle(self.goal.yaw - robot.yaw)
             if abs(err) > p.yaw_tol and self.settle_start is None:
                 w = clamp(p.k_align * err, -p.max_ang, p.max_ang)
                 w = math.copysign(max(abs(w), p.min_align_w), err)
-                return StepOutput(self.state, 0.0, w, self.goal, marker, f"yaw error {math.degrees(err):.1f} deg")
+                return StepOutput(self.state, 0.0, w, self.goal, marker, f"error de yaw {math.degrees(err):.1f} grados")
             if self.settle_start is None:
                 self.settle_start = t
             if t - self.settle_start < p.settle_time:
-                return StepOutput(self.state, 0.0, 0.0, self.goal, marker, "settling")
+                return StepOutput(self.state, 0.0, 0.0, self.goal, marker, "estabilizando")
             # final check with the best view we will get: close and head-on
             fresh = standoff_goal(marker, p.standoff)
             off = math.hypot(fresh.x - robot.x, fresh.y - robot.y)
             yaw_off = abs(wrap_angle(fresh.yaw - robot.yaw))
             if (off > p.replan_tol or yaw_off > 3 * p.yaw_tol) and self.replans < p.max_replans:
                 self.replans += 1
-                self._go(t, self.APPROACH, f"final check {off * 100:.1f} cm off: replan")
+                self._go(t, self.APPROACH, f"comprobacion final a {off * 100:.1f} cm, replanificar")
                 self.goal, self.latched = fresh, True
-                return StepOutput(self.state, 0.0, 0.0, self.goal, marker, "replan")
-            self._go(t, self.DONE, f"docked, check {off * 100:.1f} cm")
+                return StepOutput(self.state, 0.0, 0.0, self.goal, marker, "replanificar")
+            self._go(t, self.DONE, f"atracado, comprobacion {off * 100:.1f} cm")
 
-        return StepOutput(self.state, 0.0, 0.0, self.goal, marker, self.state.lower())
+        info = {"DONE": "atracado", "FAILED": "fallido"}.get(self.state, self.state.lower())
+        return StepOutput(self.state, 0.0, 0.0, self.goal, marker, info)

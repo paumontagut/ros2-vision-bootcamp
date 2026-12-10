@@ -1,3 +1,5 @@
+[← Índice de proyectos](../README.md) · [← Anterior: 05 Cinta transportadora](../05_cinta_transportadora/) · [Siguiente: 07 Navegación en rejilla →](../07_navegacion_rejilla/)
+
 # 06 · Medir cajas con visión y planificar el palé
 
 > Una cámara cenital con profundidad mide cada caja al milímetro y un planificador decide dónde va cada una en un palé de 1,20 x 0,80 m sin solapes, sin salirse y en un orden que el brazo pueda ejecutar. Aprendes a corregir el paralaje y a defender una heurística frente a un problema NP-difícil.
@@ -33,7 +35,7 @@
 2. **Qué mido exactamente**. Desde arriba veo la cara superior de cada caja y, si no está justo debajo de la cámara, también un lateral. La cara superior está a `H - h` de la cámara, no a `H`. Si escalo los píxeles como si estuviera en el suelo, la caja sale más grande (paralaje). Con profundidad lo arreglo gratis: cojo solo la cara superior y escalo con su profundidad.
 3. **Preguntas al evaluador**. ¿Hay cámara de profundidad o solo color? ¿Se puede girar una caja 90°? ¿Qué margen entre cajas? ¿Puede sobresalir del palé? ¿Una capa o varias? ¿Dónde está el brazo? ¿Importa más meter más cajas o más área?
 4. **Primero algo que funcione**. La heurística voraz de `place_rectangles` ya da un plan válido en una línea. Con eso cierro el pipeline de punta a punta (medir, planificar, publicar) y después mejoro el algoritmo.
-5. **Definir la métrica antes de comparar**. Ocupación = área colocada / área del palé. También cuento cuántas cajas no caben. No son lo mismo: meter muchas pequeñas sube la cuenta y baja la ocupación.
+5. **Definir la métrica antes de comparar**. Ocupación = área colocada / área del palé. También cuento cuántas cajas no caben. No son lo mismo, porque meter muchas pequeñas sube la cuenta y baja la ocupación.
 
 ## Arquitectura
 
@@ -131,11 +133,11 @@ Formas de corregirlo:
 - **Con profundidad** (lo que hace el nodo): escalar con la `Z` de la cara superior.
 - **Sin profundidad, con el alto conocido**: `L_real = L_medido · (H - h) / H`.
 - **Sin profundidad ni alto**: medir el alto aparte (sensor láser, cortina de luz) o poner la cámara más alta y con más zoom. El error relativo es `h / (H - h)`, así que una cámara más alta lo reduce.
-- **Nunca** usar la silueta de color entera para medir: incluye los laterales, que se ven más cuanto más lejos del centro óptico está la caja.
+- **Nunca** usar la silueta de color entera para medir, porque incluye los laterales, que se ven más cuanto más lejos del centro óptico está la caja.
 
 ### 5. Calibrar el sesgo de un píxel
 
-Aun bien hecho queda un sesgo positivo de unos 3 mm (casi un píxel). Viene de cómo cae el borde real sobre la rejilla de píxeles. Es sistemático, así que se calibra: mido una caja conocida de 25 x 20 cm en 5 posiciones y giros, y promedio. Una sola posición no basta: en las 5 poses salió `-0,09`, `0,54`, `0,91`, `1,40` y `0,71` px. La media es 0,69 px y va al parámetro `bias_px`.
+Aun bien hecho queda un sesgo positivo de unos 3 mm (casi un píxel). Viene de cómo cae el borde real sobre la rejilla de píxeles. Es sistemático, así que se calibra. Mido una caja conocida de 25 x 20 cm en 5 posiciones y giros, y promedio. Una sola posición no basta, porque en las 5 poses salió `-0,09`, `0,54`, `0,91`, `1,40` y `0,71` px. La media es 0,69 px y va al parámetro `bias_px`.
 
 ![Error por caja](img/error_medida.png)
 
@@ -202,9 +204,9 @@ Todo sale de `python3 projects/06_paletizado/solve_offline.py` (tiempos en este 
 | bottom_left | no | 83,3 % | 7 | 5 | 1,1 ms |
 | random_search (200) | no | 86,7 % | 9 | 3 | 242 ms |
 
-Dos lecturas útiles. Primera, `fifo` mete más cajas que `greedy` pero ocupa menos, porque mete las pequeñas. Segunda, permitir la rotación no siempre mejora una heurística voraz: le da más opciones en cada paso, pero elige mirando solo el paso actual.
+Dos lecturas útiles. Primera, `fifo` mete más cajas que `greedy` pero ocupa menos, porque mete las pequeñas. Segunda, permitir la rotación no siempre mejora una heurística voraz: le da más opciones en cada paso pero elige mirando solo el paso actual.
 
-El plan elegido (`random_search`) se calculó con las medidas y luego se comprobó colocando las cajas con su **tamaño real** en los mismos centros: 0 solapes, 0 cajas fuera, hueco mínimo 13,5 mm (planificado 10 mm).
+El plan elegido (`random_search`) se calculó con las medidas y luego se comprobó colocando las cajas con su **tamaño real** en los mismos centros. Resultado, 0 solapes, 0 cajas fuera, hueco mínimo 13,5 mm (planificado 10 mm).
 
 **60 envíos aleatorios** de 12 a 24 cajas (`random_search` con 100 órdenes):
 
@@ -233,7 +235,7 @@ En el gráfico de tiempos, `greedy` es el más rápido con pocas cajas pero crec
 | la más cercana primero | 6 de 9 |
 | la más lejana primero | **0 de 9** |
 
-**Captura de la ejecución en ROS 2**. A la izquierda `/box_measurer/debug_image`, a la derecha `/pallet/plan_image`. El nodo dio el mismo plan que el script offline (`random_search: 9 placed, 3 do not fit, occupancy 86.3 %, 383 ms`).
+**Captura de la ejecución en ROS 2**. A la izquierda `/box_measurer/debug_image`, a la derecha `/pallet/plan_image`. El nodo dio el mismo plan que el script offline (`random_search: 9 placed, 3 do not fit, occupancy 86.3 %, 305 ms`).
 
 ![Captura en ROS 2](img/ros_captura.png)
 
@@ -253,12 +255,12 @@ Con ROS 2 Humble:
 cd pipeline_ws
 source /opt/ros/humble/setup.bash
 export PYTHONNOUSERSITE=1
-colcon build --symlink-install --packages-select bootcamp_p06_interfaces bootcamp_p06_palletizing
+colcon build --symlink-install --packages-up-to bootcamp_p06_palletizing
 source install/setup.bash
 ros2 launch bootcamp_p06_palletizing palletizing.launch.py
 ```
 
-`--packages-select` compila solo esos dos paquetes. `--symlink-install` enlaza los `.py` en vez de copiarlos, así un cambio en el código no obliga a recompilar. El launch acepta `strategy:=greedy` (u otra) y `noise:=8.0` (ruido en la imagen de color).
+`--packages-up-to` compila este paquete y todo lo que necesita (las interfaces del proyecto, `bootcamp_pipeline` y `bootcamp_sim`). `--symlink-install` enlaza los `.py` en vez de copiarlos, así un cambio en el código no obliga a recompilar. El launch acepta `strategy:=greedy` (u otra) y `noise:=8.0` (ruido en la imagen de color).
 
 En otra terminal (con el mismo `source`):
 

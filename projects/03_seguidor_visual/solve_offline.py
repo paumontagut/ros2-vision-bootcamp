@@ -148,7 +148,7 @@ def save(fig, name: str):
 
 def fig_turn_sign():
     fig, (a, b) = plt.subplots(1, 2, figsize=(10, 4.2))
-    a.set_title("Imagen (optical): u crece hacia la derecha")
+    a.set_title("Imagen (frame óptico): u crece hacia la derecha")
     a.add_patch(plt.Rectangle((0, 0), 640, 480, fill=False, lw=2))
     a.add_patch(plt.Rectangle((430, 150), 90, 140, color="#c0302a"))
     a.axvline(320, color="gray", ls="--")

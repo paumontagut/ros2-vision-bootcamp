@@ -37,7 +37,7 @@ Sin scipy: `greedy_assignment` (coge la pareja más barata, repite). Explica que
 
 ## Seguir objetos entre frames (tracking)
 
-`CentroidTracker`: asocia cada detección nueva al track más cercano si está a menos de `max_dist` píxeles. Si un track no aparece en `max_missed` frames, se borra. Suficiente para objetos en una cinta.
+`CentroidTracker`: asocia cada detección nueva al track más cercano si está a menos de `max_dist` píxeles. Si un track pasa más de `max_missed` frames seguidos sin detección, se borra. Suficiente para objetos en una cinta.
 
 ## Planificación en una rejilla (A*)
 
@@ -59,7 +59,7 @@ Si te piden colocar cajas en un área:
 - **Media móvil** de las últimas N posiciones.
 - **Filtro exponencial**: `x = alpha * nuevo + (1 - alpha) * x` (alpha 0,2 a 0,5).
 - **Mediana** si hay valores atípicos.
-- **Kalman de velocidad constante** (`KalmanCV2D` en [`control_utils.py`](../snippets/control_utils.py)) si el objeto se mueve y a veces se pierde: predice dónde estará y corrige con cada medida.
+- **Kalman de velocidad constante** (`KalmanCV2D` en [`control_utils.py`](../snippets/control_utils.py)) si el objeto se mueve y a veces se pierde. Predice dónde estará y corrige con cada medida.
 
 ## Tracking con predicción
 

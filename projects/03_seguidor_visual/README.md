@@ -1,3 +1,5 @@
+[← Índice de proyectos](../README.md) · [← Anterior: 02 Docking con ArUco](../02_docking_aruco/) · [Siguiente: 04 Punto de agarre RGB-D →](../04_punto_de_agarre_rgbd/)
+
 # 03 · Seguidor visual a distancia fija
 
 > Un robot sigue a un objetivo de color que camina (una caja roja, como una persona con chaleco rojo) y se mantiene a 1,0 m de él. Aprendes a estimar distancia con una cámara, a elegir controlador y a no perder el objetivo cuando algo se cruza.
@@ -14,7 +16,7 @@
 >
 > **Criterio de éxito:** el error medio de distancia está por debajo de 10 cm durante una vuelta completa con curvas, el robot no se va detrás de otro objeto de color parecido y, si pierde el objetivo, se para y lo busca. Las ganancias y el modo de distancia (por tamaño aparente o por profundidad) se cambian por parámetro.
 
-En el simulador la persona es una caja roja de 0,35 x 0,50 m (ancho x alto) que recorre un circuito cerrado a 0,3 m/s: una recta, dos curvas a la izquierda, otra recta larga y un giro en U de vuelta al inicio. Hay un **armario naranja** grande detrás de la primera curva (distractor de color parecido) y una **caja azul** que cruza entre el robot y el objetivo hacia t = 23 s (oclusión corta).
+En el simulador la persona es una caja roja de 0,35 x 0,50 m (ancho x alto) que recorre un circuito cerrado a 0,3 m/s, con una recta, dos curvas a la izquierda, otra recta larga y un giro en U de vuelta al inicio. Hay un **armario naranja** grande detrás de la primera curva (distractor de color parecido) y una **caja azul** que cruza entre el robot y el objetivo hacia t = 23 s (oclusión corta).
 
 ## Qué practica
 
@@ -104,7 +106,7 @@ A la izquierda, un barrido estático (objetivo solo, de 0,6 a 4 m, de espaldas y
 - **Altura**: 1,7 cm de media de espaldas, 6,1 cm girado (la arista más cercana se ve más alta). Funciona sin cámara de profundidad, pero **depende de conocer el tamaño real**. Si supones una altura un 10% distinta, el error sube a 22,5 cm de media y crece con la distancia (línea gris). Ese sesgo no se ve en la imagen, solo midiendo.
 - **Área**: muy buena de espaldas (0,9 cm) y la peor girada a 4 m (14,3 cm), porque el área visible cambia con la orientación. Además se dispara con oclusiones parciales (el pico de la derecha en t = 22,5 s).
 
-En la vuelta en lazo cerrado el error medio fue de 2,9 cm con altura, 0,9 cm con área y 2,0 cm con profundidad (percentil 95: 5,2, 1,7 y 4,3 cm). Aquí el robot casi siempre ve al objetivo de espaldas, que es el caso fácil para el tamaño.
+En la vuelta en lazo cerrado el error medio fue de 2,9 cm con altura, 0,9 cm con área y 2,0 cm con profundidad (percentil 95 de 5,2, 1,7 y 4,3 cm). Aquí el robot casi siempre ve al objetivo de espaldas, que es el caso fácil para el tamaño.
 
 ### 3. El signo del giro
 
@@ -132,7 +134,7 @@ v = self.pid_lin.update(d_err, dt)      # más lejos de 1 m -> avanzar
 
 ![Trayectoria del robot y del objetivo con cada controlador](img/controladores_trayectoria.png)
 
-La conclusión es de libro y aquí se ve medida. **Un P sigue a un objetivo que se mueve con un error constante**: en régimen el robot debe ir a 0,3 m/s y un P solo da esa velocidad si el error es `0,3 / kp = 0,375 m`. La gráfica muestra el P entre 20 y 37 cm por detrás todo el recorrido. El PI elimina ese retraso (error medio 6 cm frente a 26 cm) y también el error lateral en las curvas (8,5 px frente a 25 px). La zona muerta no cambia el error porque aquí el objetivo nunca se para, pero reduce las correcciones de giro (2 cambios de signo de `w` frente a 6). Sería la mejor opción con un objetivo que se detiene y mediciones ruidosas, donde un P o un PI tiemblan alrededor del punto de equilibrio.
+La conclusión es de libro y aquí se ve medida. **Un P sigue a un objetivo que se mueve con un error constante**. En régimen el robot debe ir a 0,3 m/s y un P solo da esa velocidad si el error es `0,3 / kp = 0,375 m`. La gráfica muestra el P entre 20 y 37 cm por detrás todo el recorrido. El PI elimina ese retraso (error medio 6 cm frente a 26 cm) y también el error lateral en las curvas (8,5 px frente a 25 px). La zona muerta no cambia el error porque aquí el objetivo nunca se para, pero reduce las correcciones de giro (2 cambios de signo de `w` frente a 6). Sería la mejor opción con un objetivo que se detiene y mediciones ruidosas, donde un P o un PI tiemblan alrededor del punto de equilibrio.
 
 ### 5. Robustez: confirmación, watchdog, búsqueda y Kalman
 
@@ -195,14 +197,15 @@ python3 projects/03_seguidor_visual/test_seguidor.py      # 12 tests
 Con ROS 2 Humble:
 
 ```bash
-cd pipeline_ws
+export PYTHONNOUSERSITE=1
 source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-select bootcamp_p03_follower
+cd pipeline_ws
+colcon build --symlink-install --packages-up-to bootcamp_p03_follower   # el paquete y sus dependencias
 source install/setup.bash
 ros2 launch bootcamp_p03_follower follower.launch.py
 ```
 
-En otra terminal (con los mismos `source`):
+En otra terminal (desde `pipeline_ws`, con el `export` y los mismos `source`):
 
 ```bash
 ros2 topic echo /follower/state                              # TRACK casi siempre, PREDICT hacia t = 23 s
@@ -248,7 +251,7 @@ Las ganancias están en [`config/params.yaml`](../../pipeline_ws/src/projects/bo
 ## Preguntas que te pueden hacer
 
 1. **¿Por qué el P no llega a 1,0 m si el objetivo se mueve?** Porque necesita un error para producir velocidad. A 0,3 m/s y `kp = 0,8` el error de equilibrio es 0,375 m. El PI o un feedforward lo quitan.
-2. **¿Tamaño aparente o profundidad?** Profundidad si hay sensor: no depende del tamaño real ni de la orientación. Tamaño si solo hay RGB, sabiendo que un 10% de error en el tamaño supuesto es un 10% de error en la distancia.
+2. **¿Tamaño aparente o profundidad?** Profundidad si hay sensor, porque no depende del tamaño real ni de la orientación. Tamaño si solo hay RGB, sabiendo que un 10% de error en el tamaño supuesto es un 10% de error en la distancia.
 3. **¿Por qué la altura y no el área?** La altura de una persona no cambia al girarse. El área cambia con la orientación y con cualquier oclusión parcial.
 4. **¿Por qué el Kalman en `odom` y no en píxeles?** Porque en `odom` el objetivo se mueve de forma sencilla (velocidad casi constante). En la imagen su movimiento mezcla el suyo con el del robot, sobre todo al girar.
 5. **¿Qué pasa si se pierde el objetivo?** Con Kalman predice hasta 1,5 s. Si no vuelve, el watchdog lo para 1 s y luego gira hacia el lado donde lo vio por última vez hasta confirmarlo 3 frames seguidos.

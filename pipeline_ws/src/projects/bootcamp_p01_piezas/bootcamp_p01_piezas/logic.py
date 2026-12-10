@@ -372,8 +372,8 @@ def draw_debug(bgr: np.ndarray, result: Result, marks=None, method: str = "") ->
     for p in result.partial:
         cv2.drawContours(img, [p.contour], -1, (130, 130, 130), 2)
         org = (int(p.blob_u) + 14, int(p.blob_v) + 4)
-        cv2.putText(img, "partial", org, cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 3, cv2.LINE_AA)
-        cv2.putText(img, "partial", org, cv2.FONT_HERSHEY_SIMPLEX, 0.45, (60, 60, 60), 1, cv2.LINE_AA)
+        cv2.putText(img, "parcial", org, cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 3, cv2.LINE_AA)
+        cv2.putText(img, "parcial", org, cv2.FONT_HERSHEY_SIMPLEX, 0.45, (60, 60, 60), 1, cv2.LINE_AA)
     used = []
     centers = [(p.u, p.v) for p in result.pieces + result.partial]
     for k, p in enumerate(result.pieces, start=1):
@@ -390,7 +390,7 @@ def draw_debug(bgr: np.ndarray, result: Result, marks=None, method: str = "") ->
         used.append(org)
         cv2.putText(img, label, org, cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 3, cv2.LINE_AA)
         cv2.putText(img, label, org, cv2.FONT_HERSHEY_SIMPLEX, 0.4, (20, 20, 20), 1, cv2.LINE_AA)
-    head = f"{method}  {len(result.pieces)} pieces  route {result.length:.2f} m"
+    head = f"{method}  {len(result.pieces)} piezas  ruta {result.length:.2f} m"
     cv2.putText(img, head, (8, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 3, cv2.LINE_AA)
     cv2.putText(img, head, (8, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (20, 20, 20), 1, cv2.LINE_AA)
     return img
