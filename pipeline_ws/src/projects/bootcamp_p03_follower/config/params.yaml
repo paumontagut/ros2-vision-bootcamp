@@ -1,0 +1,28 @@
+# Parameters of the follower node (project 03). Units: m, s, rad/s.
+follower:
+  ros__parameters:
+    goal_distance: 1.0          # m, camera to target center
+    distance_mode: depth        # size (pinhole with the box height) | depth (median of the depth image)
+    controller: pi              # p | pi | p_dz_sat
+    kp_lin: 0.8                 # (m/s) per m of distance error
+    ki_lin: 0.3
+    kp_ang: 1.5                 # (rad/s) per unit of normalized lateral error (u_err / (width / 2))
+    ki_ang: 0.4
+    max_lin: 0.45
+    max_ang: 1.2
+    dead_lin: 0.05              # only p_dz_sat
+    dead_ang: 0.05              # only p_dz_sat (16 px with 640 px)
+    turn_first: 0.5             # only p_dz_sat: do not drive forward if |ex| > this
+    confirm_frames: 3
+    use_kalman: true
+    predict_horizon: 1.5        # s of Kalman prediction before STOP
+    lost_timeout: 0.5           # s before STOP when use_kalman is false
+    stop_time: 1.0              # s standing still after a loss, then SEARCH
+    search_speed: 0.5           # rad/s, toward the side where the target was last seen
+    kalman_q: 0.5
+    kalman_r: 0.003
+    colors: [red]
+    target_size: [0.35, 0.50, 0.25]   # width, height, length (m)
+    min_area: 300.0
+    camera_mount: [0.10, 0.30, 0.05]  # x, z (m) and pitch (rad) of camera_link in base_link
+    control_hz: 20.0

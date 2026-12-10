@@ -1,0 +1,36 @@
+# Visual follower world (project 03).
+# The red box (the "person with a red vest") walks a closed loop at 0.3 m/s:
+# a straight, a left curve, a short straight, another left curve, a long straight
+# and a wide U-turn back to the start. The robot starts 1.0 m behind it.
+# A big orange cabinet stands behind the first curve (distractor: similar color,
+# and from some points it looks bigger than the target) and
+# a blue box walks back and forth across the top straight: at about t = 23 s it
+# passes between the robot and the target (short occlusion).
+# Units: meters, radians, m/s. World frame = odom.
+floor: checker
+camera: {width: 640, height: 480, fx: 500.0, fy: 500.0, mount_x: 0.10, mount_z: 0.30, pitch: 0.05}
+robot: {x: 0.0, y: 0.0, yaw: 0.0}
+objects:
+  - name: target
+    kind: box
+    x: 1.10
+    y: 0.0
+    size: [0.25, 0.35, 0.50]
+    color: red
+    speed: 0.30
+    path: [[1.10, 0.00], [3.00, 0.00],
+           [3.38, 0.08], [3.71, 0.29], [3.92, 0.62], [4.00, 1.00],
+           [4.00, 1.60],
+           [3.92, 1.98], [3.71, 2.31], [3.38, 2.52], [3.00, 2.60],
+           [1.00, 2.60],
+           [0.50, 2.50], [0.08, 2.22], [-0.20, 1.80], [-0.30, 1.30],
+           [-0.20, 0.80], [0.08, 0.38], [0.50, 0.10], [1.00, 0.00]]
+  - {name: distractor, kind: box, x: 4.75, y: 0.20, yaw: 0.0, size: [0.30, 1.20, 1.00], color: orange}
+  - name: occluder
+    kind: box
+    x: 2.10
+    y: 2.06
+    size: [0.45, 0.45, 0.80]
+    color: blue
+    speed: 0.60
+    path: [[2.10, 3.80], [2.10, 1.40]]
