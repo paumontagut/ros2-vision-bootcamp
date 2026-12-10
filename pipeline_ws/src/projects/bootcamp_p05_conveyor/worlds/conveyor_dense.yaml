@@ -1,0 +1,22 @@
+# Dense conveyor for project 05: 12 boxes at 0.15 m/s, some of the same color only 13 cm apart,
+# two side by side. Same camera as bootcamp_sim's conveyor world (1.2 m high, looking straight down,
+# robot yawed 90 degrees so the belt runs left to right in the image). The loop is longer than the
+# camera view (x from -1.4 to 1.4 m, view is about -0.8 to 0.8 m) so the pick line at x = 1.25 m is
+# outside the image, like a real arm placed after the camera.
+floor: conveyor
+conveyor_y: [-0.25, 0.25]
+camera: {width: 640, height: 480, fx: 450.0, fy: 450.0, mount_x: 0.0, mount_z: 1.20, pitch: 1.5708}
+robot: {x: 0.0, y: 0.0, yaw: 1.5708}
+objects:
+  - {name: p01, kind: box, x: -1.35, y: 0.10,  size: [0.10, 0.10, 0.06], color: red,    vx: 0.15, wrap_x: [-1.4, 1.4]}
+  - {name: p02, kind: box, x: -1.22, y: 0.10,  size: [0.09, 0.09, 0.06], color: red,    vx: 0.15, wrap_x: [-1.4, 1.4]}
+  - {name: p03, kind: box, x: -1.00, y: 0.12,  size: [0.10, 0.08, 0.06], color: blue,   vx: 0.15, wrap_x: [-1.4, 1.4]}
+  - {name: p04, kind: box, x: -1.00, y: -0.12, size: [0.08, 0.08, 0.06], color: green,  vx: 0.15, wrap_x: [-1.4, 1.4]}
+  - {name: p05, kind: box, x: -0.72, y: -0.05, size: [0.10, 0.10, 0.06], color: yellow, vx: 0.15, wrap_x: [-1.4, 1.4]}
+  - {name: p06, kind: box, x: -0.59, y: -0.04, size: [0.09, 0.09, 0.06], color: yellow, vx: 0.15, wrap_x: [-1.4, 1.4]}
+  - {name: p07, kind: box, x: -0.35, y: 0.08,  size: [0.10, 0.10, 0.06], color: red,    vx: 0.15, wrap_x: [-1.4, 1.4]}
+  - {name: p08, kind: box, x: 0.25,  y: -0.10, size: [0.12, 0.08, 0.06], color: blue,   vx: 0.15, wrap_x: [-1.4, 1.4]}
+  - {name: p09, kind: box, x: 0.38,  y: -0.10, size: [0.08, 0.08, 0.06], color: green,  vx: 0.15, wrap_x: [-1.4, 1.4]}
+  - {name: p10, kind: box, x: 0.70,  y: 0.05,  size: [0.10, 0.10, 0.06], color: red,    vx: 0.15, wrap_x: [-1.4, 1.4]}
+  - {name: p11, kind: box, x: 1.05,  y: 0.00,  size: [0.10, 0.10, 0.06], color: yellow, vx: 0.15, wrap_x: [-1.4, 1.4]}
+  - {name: p12, kind: box, x: 1.20,  y: 0.12,  size: [0.09, 0.09, 0.06], color: green,  vx: 0.15, wrap_x: [-1.4, 1.4]}

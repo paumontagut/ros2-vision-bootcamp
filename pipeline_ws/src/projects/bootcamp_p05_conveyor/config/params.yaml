@@ -1,0 +1,17 @@
+# Parameters of conveyor_tracker. With --symlink-install, edit and relaunch (no rebuild).
+conveyor_tracker:
+  ros__parameters:
+    colors: ["red", "green", "blue", "yellow"]
+    world_frame: odom
+    belt_y: [-0.25, 0.25]       # belt band in world y (m), the ROI
+    plane_height: 0.06          # height of the piece tops (m): pixels are projected on this plane
+    tracker: kalman             # kalman (Hungarian + Kalman) or centroid (simple CentroidTracker)
+    max_dist: 0.05              # gating distance (m)
+    max_missed: 8               # frames a track survives without detection
+    min_hits: 3                 # detections before a track is confirmed
+    speed_window: 3.0           # seconds of data in the belt speed fit
+    count_line_x: 0.0           # count line (m, world x)
+    count_hysteresis: 0.02      # m on each side of the count line
+    pick_line_x: 1.25           # where the arm picks (m, world x), outside the image
+    commit_x: 0.55              # the pick event is sent when the piece passes this x
+    top_face: true
