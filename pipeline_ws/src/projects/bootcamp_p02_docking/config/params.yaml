@@ -1,0 +1,14 @@
+# Parameters of the docking node. Top level key = node name.
+docking:
+  ros__parameters:
+    target_id: 7              # id of the charging station marker, every other id is ignored
+    marker_size: 0.16         # black square side in meters (without the white border)
+    dictionary: DICT_4X4_50
+    standoff: 0.40            # final distance from base_link to the marker plane (m)
+    control_hz: 20.0
+    image_timeout: 0.5        # s without images (or TF) -> publish zero velocity
+    odom_frame: odom
+    base_frame: base_link
+    max_lin: 0.25
+    max_ang: 0.8
+    search_speed: 0.4

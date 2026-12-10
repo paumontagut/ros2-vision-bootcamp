@@ -1,0 +1,21 @@
+# Docking world: a charging station (ArUco id 7) on the far wall, two distractor markers.
+# Units: meters and radians. World frame = odom (x, y on the floor, z up).
+# The robot starts turned away: the station is outside the image at t = 0.
+# Each marker sits 2 cm in front of a wall segment centered on it (the renderer
+# uses one depth per face, so a marker must be centered on the segment behind it).
+floor: checker
+camera: {width: 640, height: 480, fx: 500.0, fy: 500.0, mount_x: 0.10, mount_z: 0.30, pitch: 0.05}
+robot: {x: 0.5, y: 0.0, yaw: 3.14159}
+objects:
+  # far wall (x = 4.6), split in segments
+  - {name: wall_dock,   kind: box, x: 4.65, y: 0.60,  yaw: 0.0, size: [0.10, 0.80, 0.70], color: gray}
+  - {name: wall_d3,     kind: box, x: 4.65, y: -0.90, yaw: 0.0, size: [0.10, 0.80, 0.70], color: gray}
+  - {name: wall_mid,    kind: box, x: 4.65, y: -0.15, yaw: 0.0, size: [0.10, 0.70, 0.70], color: gray}
+  - {name: wall_left,   kind: box, x: 4.65, y: 1.80,  yaw: 0.0, size: [0.10, 1.60, 0.70], color: gray}
+  - {name: wall_right,  kind: box, x: 4.65, y: -1.95, yaw: 0.0, size: [0.10, 1.30, 0.70], color: gray}
+  # side wall (y = 2.6) with a distractor
+  - {name: wall_side,   kind: box, x: 2.20, y: 2.65,  yaw: 0.0, size: [0.80, 0.10, 0.70], color: gray}
+  # charging station and distractors (yaw = direction the marker faces)
+  - {name: dock,        kind: aruco, x: 4.58, y: 0.60,  yaw: 3.14159, size: [0.16, 0, 0], marker_id: 7, z_center: 0.32}
+  - {name: distractor3, kind: aruco, x: 4.58, y: -0.90, yaw: 3.14159, size: [0.16, 0, 0], marker_id: 3, z_center: 0.32}
+  - {name: distractor11, kind: aruco, x: 2.20, y: 2.58, yaw: -1.5708, size: [0.16, 0, 0], marker_id: 11, z_center: 0.32}
