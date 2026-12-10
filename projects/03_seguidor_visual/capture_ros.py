@@ -60,7 +60,10 @@ def main():
         cv2.imwrite(str(out), cv2.resize(img, None, fx=0.75, fy=0.75, interpolation=cv2.INTER_AREA))
         print(f"saved {out}")
     print("states:", " -> ".join(node.states))
-    node.destroy_node()
+    try:
+        node.destroy_node()
+    except KeyboardInterrupt:  # Ctrl+C under ros2 launch: terminal and launch both send SIGINT
+        pass
     rclpy.try_shutdown()
 
 

@@ -134,7 +134,10 @@ def main():
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        node.destroy_node()
+        try:
+            node.destroy_node()
+        except KeyboardInterrupt:  # Ctrl+C under ros2 launch: terminal and launch both send SIGINT
+            pass
         rclpy.try_shutdown()
 
 

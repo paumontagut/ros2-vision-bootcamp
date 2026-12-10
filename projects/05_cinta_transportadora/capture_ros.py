@@ -98,7 +98,10 @@ def main():
         mean = sum(errs) / len(errs)
         print(f"crossing time error: mean {mean:+.1f} ms, max |err| {max(abs(e) for e in errs):.1f} ms")
     print(f"last counts {node.counts}")
-    node.destroy_node()
+    try:
+        node.destroy_node()
+    except KeyboardInterrupt:  # Ctrl+C under ros2 launch: terminal and launch both send SIGINT
+        pass
     rclpy.try_shutdown()
 
 
