@@ -1,5 +1,14 @@
-# Change what the follower is chasing.
-string label        # color to follow, for example "red"
+# Cambia lo que persigue el follower (servicio /follower/set_target).
+#
+# Formato de un .srv: la parte de arriba de "---" es la petición (request) y la de abajo la
+# respuesta (response). Cada parte se escribe igual que un .msg.
+# rosidl genera bootcamp_interfaces/srv/SetTarget con dos tipos dentro: SetTarget.Request y
+# SetTarget.Response (en C++ SetTarget::Request y SetTarget::Response).
+#
+# Llamarlo desde la terminal:
+#   ros2 service call /follower/set_target bootcamp_interfaces/srv/SetTarget "{label: blue}"
+#     argumentos: nombre del servicio, tipo, y la petición escrita en YAML
+string label        # color a seguir, por ejemplo "red"
 ---
-bool success
-string message
+bool success        # convención habitual: si se aceptó la petición
+string message      # explicación legible, sobre todo cuando success es false

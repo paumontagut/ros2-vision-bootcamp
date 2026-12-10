@@ -1,22 +1,32 @@
-"""Tiny 2.5D robot simulator with a pinhole camera (no ROS, NumPy + OpenCV only).
+"""Simulador 2.5D mínimo de un robot con cámara pinhole (sin ROS, solo NumPy y OpenCV).
 
-What it simulates:
-  * A flat floor (z = 0) with a checker pattern, seen through a pinhole camera.
-  * Objects standing on the floor: colored boxes and vertical ArUco markers.
-    Objects can move with a constant velocity (conveyor belts).
-  * A differential robot (unicycle model) driven by (v, w) commands.
-  * The camera is mounted on the robot (or fixed, for a table seen from above).
-  * Color image (BGR), aligned depth image (uint16, millimeters) and intrinsics.
-  * A top view of the world for figures and debugging.
+Este archivo no sabe nada de ROS. sim_world.py lo envuelve en un nodo. Separarlo así permite
+probarlo con pytest (test/test_sim_core.py) y usarlo desde scripts que generan figuras.
+
+Qué simula:
+  * Un suelo plano (z = 0) con patrón de ajedrez, visto a través de una cámara pinhole.
+  * Objetos apoyados en el suelo: cajas de colores y marcadores ArUco verticales.
+    Los objetos pueden moverse a velocidad constante (cintas transportadoras) o seguir un camino.
+  * Un robot diferencial (modelo de uniciclo) que se mueve con comandos (v, w).
+  * La cámara va montada en el robot (o fija, para una mesa vista desde arriba).
+  * Imagen de color (BGR), profundidad alineada (uint16, milímetros) e intrínsecos.
+  * Una vista cenital del mundo para figuras y depuración.
 
 Frames (REP 103):
-  world  x, y on the floor, z up (it plays the role of "odom")
-  base   robot frame, x forward, y left, z up
-  camera_link   x forward, y left, z up (pose given by mount x, z and pitch)
-  optical       z forward, x right, y down  (what OpenCV and CameraInfo use)
+  world         x, y sobre el suelo, z hacia arriba (hace el papel de "odom")
+  base          frame del robot, x hacia delante, y a la izquierda, z hacia arriba
+  camera_link   x hacia delante, y a la izquierda, z hacia arriba (pose dada por mount x, z y pitch)
+  optical       z hacia delante, x a la derecha, y hacia abajo (lo que usan OpenCV y CameraInfo)
 
-Everything is plain functions and small classes so it can be unit tested and
-reused from offline scripts that generate the figures of the projects.
+Bloques del archivo:
+  mundo         SimObject, Camera, Robot y World (dataclasses), y world_from_dict() que crea el
+                mundo a partir del YAML de worlds/.
+  geometría     cambios de frame world <-> optical y proyección pinhole de puntos 3D a píxeles.
+  renderizado   render(): suelo por lanzado de rayos, después cada objeto como polígonos rellenos
+                con prueba de profundidad (z-buffer), de lejos a cerca. Devuelve color y profundidad.
+  vista cenital top_view(): dibujo 2D desde arriba con el robot, su campo de visión y los objetos.
+
+Todo son funciones sencillas y clases pequeñas para poder testearlo y reutilizarlo.
 """
 
 from __future__ import annotations
@@ -27,7 +37,7 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-# Rotation from camera_link to optical: optical = R_LINK_TO_OPT @ link
+# Rotación de camera_link a óptico: p_optical = R_LINK_TO_OPT @ p_link (x óptico = -y link, y óptico = -z link, z óptico = x link)
 R_LINK_TO_OPT = np.array([[0.0, -1.0, 0.0], [0.0, 0.0, -1.0], [1.0, 0.0, 0.0]])
 
 COLORS_BGR = {
@@ -42,7 +52,8 @@ COLORS_BGR = {
 }
 
 
-# ----------------------------------------------------------------- world
+# ----------------------------------------------------------------- mundo
+# Estado del mundo: objetos, cámara, robot y su avance en el tiempo (step). Unidades SI (m, rad, s).
 
 
 @dataclass
@@ -197,7 +208,8 @@ def world_from_dict(d: dict) -> World:
     return w
 
 
-# ----------------------------------------------------------------- geometry
+# ----------------------------------------------------------------- geometría
+# Transformaciones entre frames y proyección pinhole (u = fx * x / z + cx, v = fy * y / z + cy).
 
 
 def camera_pose_world(world: World):
@@ -259,14 +271,15 @@ def marker_corners(o: SimObject, side: float | None = None) -> np.ndarray:
                      c + right * h - up * h, c - right * h - up * h])
 
 
-# ----------------------------------------------------------------- rendering
+# ----------------------------------------------------------------- renderizado
+# Imagen de color y profundidad. Las cachés guardan lo que no cambia entre frames (rayos por píxel, suelo).
 
 
 _RAYS_CACHE = {}
 _FLOOR_CACHE = {}
 
 
-FLOOR_STEP = 2   # the floor is ray cast every 2 pixels and upscaled (4x faster, it is smooth anyway)
+FLOOR_STEP = 2   # el suelo se calcula cada 2 píxeles y se escala (4 veces más rápido, es suave de todos modos)
 
 
 def _pixel_rays(cam: Camera) -> np.ndarray:
@@ -445,7 +458,8 @@ def render(world: World, noise: float = 0.0, seed: int | None = None):
     return img, depth_mm
 
 
-# ----------------------------------------------------------------- top view
+# ----------------------------------------------------------------- vista cenital
+# Imagen 2D desde arriba, en el frame world (odom), para depurar y para las figuras.
 
 
 def top_view(world: World, extent=(-1.0, 4.0, -2.5, 2.5), px_per_m: int = 120, show_fov: bool = True,

@@ -1,23 +1,35 @@
 <?xml version="1.0"?>
+<!--
+  package.xml de un paquete C++. Lo general (quién lo lee, qué es cada etiqueta obligatoria) está
+  explicado en bootcamp_pipeline/package.xml. Aquí se comenta lo propio de C++.
+  En C++ las dependencias importan más que en Python: colcon compila antes los paquetes listados
+  aquí, y CMakeLists.txt necesita encontrarlos con find_package. Lo normal es que cada <depend> tenga
+  su find_package y viceversa.
+-->
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
-<package format="3">
-  <name>bootcamp_cpp</name>
-  <version>0.1.0</version>
-  <description>C++ (rclcpp) version of the color detector, as a reference for ament_cmake packages.</description>
-  <maintainer email="paumontagut@users.noreply.github.com">Pau Montagut</maintainer>
-  <license>MIT</license>
+<package format="3">                     <!-- [BASE] formato 3 (REP 149) -->
+  <name>bootcamp_cpp</name>              <!-- [BASE] igual que project() en CMakeLists.txt -->
+  <version>0.1.0</version>               <!-- [BASE] -->
+  <description>C++ (rclcpp) version of the color detector, as a reference for ament_cmake packages.</description>  <!-- [BASE] -->
+  <maintainer email="paumontagut@users.noreply.github.com">Pau Montagut</maintainer>  <!-- [BASE] -->
+  <license>MIT</license>                 <!-- [BASE] -->
 
+  <!-- [BASE] la herramienta de compilación. En C++ siempre ament_cmake. -->
   <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <depend>rclcpp</depend>
-  <depend>sensor_msgs</depend>
-  <depend>geometry_msgs</depend>
-  <depend>cv_bridge</depend>
+  <!-- depend = build_depend + build_export_depend + exec_depend. En C++ hace falta al compilar
+       (cabeceras, librerías) y al ejecutar (librerías dinámicas .so). -->
+  <depend>rclcpp</depend>                <!-- [BASE] -->
+  <depend>sensor_msgs</depend>           <!-- [TÍPICO] -->
+  <depend>geometry_msgs</depend>         <!-- [TÍPICO] -->
+  <depend>cv_bridge</depend>             <!-- [TÍPICO] -->
+  <!-- [TÍPICO] clave de rosdep del paquete apt con las cabeceras de OpenCV (no es un paquete de ROS) -->
   <depend>libopencv-dev</depend>
 
+  <!-- [EXTRA] solo al ejecutar: el launch de este paquete arranca image_publisher de bootcamp_pipeline -->
   <exec_depend>bootcamp_pipeline</exec_depend>
 
   <export>
-    <build_type>ament_cmake</build_type>
+    <build_type>ament_cmake</build_type>  <!-- [BASE] colcon usará CMake (CMakeLists.txt) -->
   </export>
 </package>

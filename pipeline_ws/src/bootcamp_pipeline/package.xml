@@ -1,28 +1,59 @@
 <?xml version="1.0"?>
+<!--
+  package.xml: el "DNI" del paquete. Todo paquete de ROS 2 (Python o C++) tiene uno en su raíz.
+
+  Quién lo lee:
+    colcon     para saber que esta carpeta es un paquete, cómo compilarlo (<build_type>) y en qué orden
+               compilar los paquetes (los que aparecen en <depend> se compilan antes).
+    rosdep     para instalar dependencias del sistema. El comando habitual es rosdep install con las
+               opciones from-paths src (mira todos los paquetes de src), ignore-src (no intenta instalar
+               los que ya están en src) e y (no pregunta). Busca cada <depend> y lo instala con apt
+               (por ejemplo python3-opencv). Las opciones no se escriben aquí con sus guiones porque
+               un comentario XML no puede contener dos guiones seguidos.
+    ros2 pkg   `ros2 pkg xml bootcamp_pipeline` muestra este archivo ya instalado.
+
+  Importante en Python: colcon NO lee los imports del código. Si usas un paquete y no está aquí, en tu
+  máquina funciona (porque ya lo tienes instalado), pero en otra máquina rosdep no lo instalará y el
+  orden de compilación puede fallar (por ejemplo bootcamp_interfaces tiene que compilarse antes que este).
+-->
+<!-- [BASE] Línea de esquema: permite a los editores validar el XML. No afecta a la compilación. -->
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!-- [BASE] format="3" es la versión actual del formato (REP 149). Las versiones 1 y 2 son de ROS 1. -->
 <package format="3">
+  <!-- [BASE] Nombre del paquete. Debe coincidir con package_name de setup.py y con la carpeta. Solo minúsculas, números y _ (REP 127). -->
   <name>bootcamp_pipeline</name>
+  <!-- [BASE] Versión en formato X.Y.Z. Obligatoria. -->
   <version>0.1.0</version>
+  <!-- [BASE] Descripción, licencia y mantenedor son obligatorios: sin ellos colcon avisa o falla al validar. -->
   <description>Reference nodes: fake camera, color detector, planner, ArUco pose, follower, RGBD locator.</description>
   <maintainer email="paumontagut@users.noreply.github.com">Pau Montagut</maintainer>
   <license>MIT</license>
 
-  <depend>rclpy</depend>
-  <depend>sensor_msgs</depend>
-  <depend>geometry_msgs</depend>
-  <depend>std_msgs</depend>
-  <depend>cv_bridge</depend>
-  <depend>visualization_msgs</depend>
-  <depend>tf2_ros</depend>
-  <depend>tf2_geometry_msgs</depend>
-  <depend>message_filters</depend>
-  <depend>bootcamp_interfaces</depend>
+  <!--
+    Dependencias.
+    <depend> es la forma corta de build_depend + build_export_depend + exec_depend a la vez.
+    En un paquete Python lo único que importa de verdad es exec_depend (no hay compilación), pero la
+    plantilla oficial usa <depend> y es lo habitual. La alternativa que verás en otros sitios es poner
+    solo <exec_depend>rclpy</exec_depend>, etc. Las dos funcionan para Python.
+  -->
+  <depend>rclpy</depend>                <!-- [BASE] la librería de ROS 2 para Python -->
+  <depend>sensor_msgs</depend>          <!-- [TÍPICO] Image, CameraInfo -->
+  <depend>geometry_msgs</depend>        <!-- [TÍPICO] Pose, PoseArray, PointStamped, Twist, TransformStamped -->
+  <depend>std_msgs</depend>             <!-- [TÍPICO] String, Header -->
+  <depend>cv_bridge</depend>            <!-- [TÍPICO] conversión entre Image y arrays de OpenCV -->
+  <depend>visualization_msgs</depend>   <!-- [BUENA] Marker para RViz (planner) -->
+  <depend>tf2_ros</depend>              <!-- [TÍPICO] Buffer, TransformListener, TransformBroadcaster, static_transform_publisher -->
+  <depend>tf2_geometry_msgs</depend>    <!-- [TÍPICO] permite tf_buffer.transform() con PoseStamped y PointStamped -->
+  <depend>message_filters</depend>      <!-- [EXTRA] sincronizar color, profundidad e info (rgbd_locator) -->
+  <depend>bootcamp_interfaces</depend>  <!-- [EXTRA] mensajes propios. Hace que colcon compile ese paquete antes que este. -->
+  <!-- exec_depend: solo hace falta al ejecutar. Son claves de rosdep (python3-opencv se traduce al paquete apt). -->
   <exec_depend>python3-opencv</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
-  <exec_depend>launch</exec_depend>
-  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>launch</exec_depend>      <!-- [BUENA] para los archivos de launch -->
+  <exec_depend>launch_ros</exec_depend>  <!-- [BUENA] launch_ros.actions.Node -->
 
   <export>
+    <!-- [BASE] Le dice a colcon cómo compilar: ament_python usa setup.py. Un paquete C++ pondría ament_cmake. -->
     <build_type>ament_python</build_type>
   </export>
 </package>

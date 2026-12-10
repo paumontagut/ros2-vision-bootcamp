@@ -1,22 +1,45 @@
-# Loaded by the launch files. Change values here and relaunch (with --symlink-install no rebuild needed).
-# Live changes without relaunch: ros2 param set /<node> <name> <value>
-# Top level key = node name. ros__parameters (two underscores) is mandatory.
+# Archivo de parámetros de ROS 2. Lo cargan los launch con Node(parameters=[ruta_a_este_yaml]).
+#
+# Dónde se lee: setup.py lo copia a install/bootcamp_pipeline/share/bootcamp_pipeline/config/params.yaml
+# y los launch lo buscan ahí con get_package_share_directory("bootcamp_pipeline"). Con
+# colcon build --symlink-install esa copia es un enlace a este archivo, así que basta con editar
+# y relanzar. Sin --symlink-install hay que recompilar para que se copie el cambio.
+#
+# También se puede cargar a mano:
+#   ros2 run bootcamp_pipeline detector --ros-args --params-file config/params.yaml
+#     --ros-args          a partir de aquí van argumentos para ROS, no para el programa
+#     --params-file X     carga el YAML X (solo aplica la sección cuyo nombre coincide con el nodo)
+# Cambios en vivo sin relanzar: ros2 param set /<nodo> <nombre> <valor>
+#   (solo tienen efecto si el nodo vuelve a leer el parámetro, ver cada nodo)
+#
+# Estructura obligatoria:
+#   <nombre_del_nodo>:          tiene que coincidir con el name= del Node en el launch (o el nombre por
+#                               defecto del nodo). Si no coincide, los valores se ignoran SIN error.
+#     ros__parameters:          (dos guiones bajos) obligatorio, sin él no se carga nada
+#       nombre: valor
+# Alternativa habitual: "/**:" como clave de primer nivel aplica los parámetros a TODOS los nodos.
+# Aquí se usa un bloque por nodo para que quede claro qué parámetro es de quién.
+#
+# Tipos: YAML decide el tipo por cómo escribes el valor. 10.0 es double y 10 es int. Si el nodo
+# declaró el parámetro como double y aquí pones 10, el nodo falla al arrancar con un error de tipo
+# (InvalidParameterTypeException). Por eso todos los double llevan ".0".
 image_publisher:
   ros__parameters:
     rate_hz: 10.0
     frame_id: camera_optical_frame
-    fx: 600.0
+    fx: 600.0                   # focal en píxeles
 
 detector:
   ros__parameters:
-    colors: ["red", "green", "blue"]
-    min_area: 300.0
-    use_sensor_qos: true    # best effort subscriber: receives from both reliable and best effort publishers
+    colors: ["red", "green", "blue"]   # lista de strings (STRING_ARRAY)
+    min_area: 300.0                    # píxeles
+    use_sensor_qos: true    # suscriptor best effort: recibe tanto de publicadores reliable como best effort
 
 planner:
   ros__parameters:
-    # 4 image corners of the work area (pixels) and the same corners in meters.
-    # Leave as [0.0] to use meters_per_pixel instead. Read once at startup.
+    # 4 esquinas de la zona de trabajo en la imagen (píxeles) y las mismas esquinas en metros,
+    # aplanadas como [u1, v1, u2, v2, ...] y [x1, y1, x2, y2, ...].
+    # Déjalo en [0.0] para usar meters_per_pixel. Solo se lee al arrancar.
     pixel_points: [0.0]
     world_points: [0.0]
     meters_per_pixel: 0.001
@@ -26,21 +49,21 @@ planner:
 
 aruco_pose:
   ros__parameters:
-    marker_size: 0.1          # side of the black square in meters (without the white border)
-    dictionary: DICT_4X4_50
+    marker_size: 0.1          # lado del cuadrado negro en metros (sin el borde blanco)
+    dictionary: DICT_4X4_50   # string sin comillas: YAML lo toma como texto
     target_frame: base_link
 
 follower:
   ros__parameters:
     target_label: red
-    image_width: 640
-    target_area: 6000.0
+    image_width: 640          # int, sin ".0", porque el nodo lo declara como int
+    target_area: 6000.0       # área aparente en píxeles a la distancia objetivo
     control_hz: 20.0
-    lost_timeout: 0.5
+    lost_timeout: 0.5         # segundos
 
 rgbd_locator:
   ros__parameters:
     colors: ["red", "green", "blue"]
     min_area: 300.0
     target_frame: base_link
-    slop: 0.05
+    slop: 0.05                # segundos de diferencia máxima entre stamps

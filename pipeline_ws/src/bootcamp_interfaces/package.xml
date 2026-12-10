@@ -1,21 +1,37 @@
 <?xml version="1.0"?>
+<!--
+  package.xml de un paquete de interfaces. Lo explicado en bootcamp_pipeline/package.xml vale aquí.
+  Lo especial de este son las tres piezas de rosidl, que vienen de la documentación oficial
+  ("Creating custom msg and srv files") y deben estar las tres o la compilación falla.
+-->
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!-- [BASE] versión 3 del formato de package.xml (REP 149) -->
 <package format="3">
-  <name>bootcamp_interfaces</name>
-  <version>0.1.0</version>
-  <description>Custom messages and services for the bootcamp pipeline.</description>
-  <maintainer email="paumontagut@users.noreply.github.com">Pau Montagut</maintainer>
-  <license>MIT</license>
+  <name>bootcamp_interfaces</name>          <!-- [BASE] igual que project() en CMakeLists.txt -->
+  <version>0.1.0</version>                  <!-- [BASE] -->
+  <description>Custom messages and services for the bootcamp pipeline.</description>  <!-- [BASE] -->
+  <maintainer email="paumontagut@users.noreply.github.com">Pau Montagut</maintainer>   <!-- [BASE] -->
+  <license>MIT</license>                    <!-- [BASE] -->
 
+  <!-- [BASE] buildtool_depend: herramientas que se usan para COMPILAR este paquete (no se enlazan). -->
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <!-- [BASE] los generadores de código de rosidl. Sin esto, find_package(rosidl_default_generators) puede no encontrarse. -->
   <buildtool_depend>rosidl_default_generators</buildtool_depend>
 
+  <!-- [TÍPICO] std_msgs se usa en BlobArray (Header). depend = necesario al compilar y al ejecutar. -->
   <depend>std_msgs</depend>
 
+  <!-- [BASE] librerías que usa el código generado en tiempo de ejecución -->
   <exec_depend>rosidl_default_runtime</exec_depend>
+  <!--
+    [BASE] Marca este paquete como paquete de interfaces. colcon usa este grupo para ordenar la
+    compilación respecto a los generadores. Si falta, CMake para con este error:
+    "Packages installing interfaces must include
+    '<member_of_group>rosidl_interface_packages</member_of_group>' in their package.xml"
+  -->
   <member_of_group>rosidl_interface_packages</member_of_group>
 
   <export>
-    <build_type>ament_cmake</build_type>
+    <build_type>ament_cmake</build_type>     <!-- [BASE] se compila con CMake (obligatorio para interfaces) -->
   </export>
 </package>
