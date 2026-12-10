@@ -1,71 +1,105 @@
-"""Calling a service from inside a callback without deadlocking.
+"""Llamar a un servicio desde dentro de un callback sin que se bloquee.
 
-Run:   python3 service_example.py server     (terminal 1)
-       python3 executors_example.py          (terminal 2)
+Cada línea lleva una etiqueta para que sepas si es imprescindible o no:
+  [BASE]      Imprescindible. Sin esto no funciona el patrón. Está en cualquier tutorial oficial.
+  [TÍPICO]    No es obligatorio, pero casi todos los nodos reales lo tienen.
+  [BUENA]     Buena práctica. El nodo funciona sin ello, pero en una prueba o en producción se espera.
+  [EXTRA]     Añadido para enseñar una función concreta. Puedes borrarlo sin que nada se rompa.
 
-The problem: with the default single threaded executor, a callback that waits
-for a service result blocks the only thread, so the reply is never processed.
+La versión mínima de este patrón son solo las líneas [BASE] (opción 1, la preferida):
 
-Two fixes, both shown here:
-  1. call_async + add_done_callback: never wait. Works with any executor. Preferred.
-  2. MultiThreadedExecutor + callbacks in different callback groups: the timer
-     waits on the future while another thread processes the reply.
+    import rclpy
+    from rclpy.node import Node
+    from std_srvs.srv import Trigger
+
+    class Caller(Node):
+        def __init__(self):
+            super().__init__("caller")
+            self.cli = self.create_client(Trigger, "/capture")
+            self.create_timer(1.0, self.on_timer)
+
+        def on_timer(self):
+            self.cli.call_async(Trigger.Request()).add_done_callback(
+                lambda f: print(f.result().message))
+
+    rclpy.init()
+    rclpy.spin(Caller())
+
+Ejecutar:  python3 service_example.py server     (terminal 1)
+           python3 executors_example.py          (terminal 2)
+
+El problema. Con el executor por defecto (un solo hilo), un callback que se queda
+esperando el resultado de un servicio ocupa ese único hilo, así que la respuesta
+nunca se procesa y el nodo se queda colgado.
+
+Dos soluciones, las dos están aquí:
+  1. call_async + add_done_callback. No se espera nunca. Vale con cualquier executor. Es la preferida.
+  2. MultiThreadedExecutor + callbacks en grupos distintos. El timer espera el Future
+     mientras otro hilo procesa la respuesta.
 """
 
-import time
+import time                                     # [EXTRA] solo para la espera activa de la opción 2
 
-import rclpy
-from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
-from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
-from rclpy.node import Node
-from std_srvs.srv import Trigger
+import rclpy                                    # [BASE] la librería de ROS 2 para Python
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup  # [EXTRA] solo hace falta para la opción 2
+from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor  # [BUENA] cierre limpio. [EXTRA] varios hilos (opción 2)
+from rclpy.node import Node                     # [BASE] la clase de la que hereda todo nodo
+from std_srvs.srv import Trigger                # [BASE] el tipo de servicio que se llama
 
 
-class Caller(Node):
+class Caller(Node):                             # [BASE] tu nodo es una clase hija de Node
     def __init__(self):
-        super().__init__("caller")
-        self.client_group = MutuallyExclusiveCallbackGroup()
-        self.timer_group = MutuallyExclusiveCallbackGroup()
-        self.cli = self.create_client(Trigger, "/capture", callback_group=self.client_group)
-        self.create_timer(1.0, self.fix_async, callback_group=self.timer_group)
-        self.create_timer(1.5, self.fix_blocking_wait, callback_group=self.timer_group)
+        super().__init__("caller")              # [BASE] nombre del nodo en `ros2 node list`
+        # Un grupo MutuallyExclusive no ejecuta nunca dos de sus callbacks a la vez. Grupos distintos sí
+        # pueden correr en paralelo si el executor tiene varios hilos. Sin grupo, todo va al grupo por
+        # defecto del nodo, que es MutuallyExclusive (y entonces la opción 2 se bloquearía).
+        self.client_group = MutuallyExclusiveCallbackGroup()  # [EXTRA] grupo para la respuesta del cliente
+        self.timer_group = MutuallyExclusiveCallbackGroup()   # [EXTRA] grupo para los dos timers
+        # Cliente: (tipo de servicio, nombre). callback_group va con nombre, es opcional.
+        self.cli = self.create_client(Trigger, "/capture", callback_group=self.client_group)  # [BASE] el cliente. [EXTRA] el grupo
+        # Timer: (periodo en segundos, función). Los dos comparten grupo, así que nunca se solapan entre sí.
+        self.create_timer(1.0, self.fix_async, callback_group=self.timer_group)          # [BASE] el timer. [EXTRA] el grupo
+        self.create_timer(1.5, self.fix_blocking_wait, callback_group=self.timer_group)  # [EXTRA] opción 2
 
     def fix_async(self):
-        """Option 1: fire and forget, handle the reply in a callback."""
-        if not self.cli.service_is_ready():
-            self.get_logger().warn("waiting for /capture", throttle_duration_sec=3.0)
+        """Opción 1: disparar y olvidarse. La respuesta se atiende en otro callback."""
+        if not self.cli.service_is_ready():     # [BUENA] comprobar sin esperar (wait_for_service dejaría el callback parado mientras espera)
+            # throttle_duration_sec: como mucho un mensaje cada 3 s aunque se llame más a menudo.
+            self.get_logger().warn("waiting for /capture", throttle_duration_sec=3.0)  # [BUENA]
             return
-        self.cli.call_async(Trigger.Request()).add_done_callback(
-            lambda f: self.get_logger().info(f"async reply: {f.result().message}"))
+        # call_async devuelve un Future al momento. add_done_callback ejecuta la lambda cuando llega la respuesta.
+        self.cli.call_async(Trigger.Request()).add_done_callback(  # [BASE]
+            lambda f: self.get_logger().info(f"async reply: {f.result().message}"))  # [BASE] f es el Future ya completado
 
     def fix_blocking_wait(self):
-        """Option 2: wait inside the callback. Only OK with MultiThreadedExecutor + separate groups."""
-        if not self.cli.service_is_ready():
+        """Opción 2: esperar dentro del callback. Solo funciona con MultiThreadedExecutor y grupos separados."""
+        if not self.cli.service_is_ready():     # [BUENA]
             return
-        future = self.cli.call_async(Trigger.Request())
-        start = time.time()
-        while not future.done() and time.time() - start < 2.0:
-            time.sleep(0.01)                  # another thread is processing the reply meanwhile
-        msg = future.result().message if future.done() else "timeout"
-        self.get_logger().info(f"blocking reply: {msg}")
+        future = self.cli.call_async(Trigger.Request())  # [EXTRA] el mismo envío que en la opción 1
+        start = time.time()                     # [BUENA] para poner un límite a la espera
+        while not future.done() and time.time() - start < 2.0:  # [EXTRA] espera activa, con tope de 2 s
+            time.sleep(0.01)                    # [EXTRA] mientras tanto otro hilo procesa la respuesta (grupo del cliente)
+        msg = future.result().message if future.done() else "timeout"  # [BUENA] no llames a result() si no ha terminado
+        self.get_logger().info(f"blocking reply: {msg}")  # [TÍPICO] el print de ROS
 
 
-def main():
-    rclpy.init()
-    node = Caller()
-    executor = MultiThreadedExecutor(num_threads=4)
-    executor.add_node(node)
+def main():                                     # [BASE] el punto de entrada
+    rclpy.init()                                # [BASE] arranca ROS 2 en este proceso
+    node = Caller()                             # [BASE]
+    # MultiThreadedExecutor(num_threads): número de hilos que ejecutan callbacks. Sin argumento, uno por núcleo.
+    executor = MultiThreadedExecutor(num_threads=4)  # [EXTRA] solo hace falta para la opción 2. La 1 va con rclpy.spin
+    executor.add_node(node)                     # [EXTRA] el executor hará girar este nodo
     try:
-        executor.spin()
-    except (KeyboardInterrupt, ExternalShutdownException):  # Ctrl+C or SIGTERM
+        executor.spin()                         # [BASE] girar para siempre (equivale a rclpy.spin, pero con varios hilos)
+    except (KeyboardInterrupt, ExternalShutdownException):  # [BUENA] Ctrl+C o SIGTERM no muestran un Traceback
         pass
-    finally:
+    finally:                                    # [BUENA] limpiar siempre, aunque haya error
         try:
-            node.destroy_node()
-        except KeyboardInterrupt:  # Ctrl+C under ros2 launch: terminal and launch both send SIGINT
+            node.destroy_node()                 # [BUENA] libera clientes y timers
+        except KeyboardInterrupt:               # [EXTRA] con `ros2 launch`, Ctrl+C manda dos SIGINT y el segundo llega aquí
             pass
-        rclpy.try_shutdown()
+        rclpy.try_shutdown()                    # [BUENA] cierra ROS 2 (try_ no falla si ya estaba cerrado)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":                      # [BASE] permite ejecutarlo con `python3 executors_example.py`
     main()

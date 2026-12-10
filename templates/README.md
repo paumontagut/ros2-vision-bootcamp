@@ -17,6 +17,8 @@ python3 templates/node_minimal.py
 | [`fake_robot.py`](fake_robot.py) | Robot diferencial falso: `/cmd_vel` → `/odom` + TF `odom → base_link`, con watchdog |
 | [`launch_reference.launch.py`](launch_reference.launch.py) | Argumentos, include, namespace, parámetros, remapping, condiciones, retardos, respawn |
 
+Cada línea lleva un comentario con su etiqueta: `[BASE]` imprescindible en ROS 2, `[TÍPICO]` opcional pero casi siempre presente, `[BUENA]` buena práctica que se espera en una prueba, `[EXTRA]` añadido para enseñar algo y que puedes borrar. El docstring de cada archivo trae la versión mínima del patrón (solo las líneas `[BASE]`).
+
 Para meter uno en un paquete: copia la clase al módulo, añade `"nombre = pkg.modulo:main"` a `entry_points` y recompila.
 
 ## Herramientas ([`../tools/`](../tools))
