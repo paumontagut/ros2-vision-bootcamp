@@ -1,0 +1,21 @@
+# Project 07 parameters. With --symlink-install, edit and relaunch (no rebuild).
+map_builder:
+  ros__parameters:
+    extent: [-0.5, 4.5, -2.5, 2.5]   # floor area of /sim/top_view (xmin, xmax, ymin, ymax), same as sim_world
+    px_per_m: 120.0                  # scale of /sim/top_view (fixed in sim_core.top_view)
+    resolution: 0.05                 # m per grid cell
+    robot_erase_radius: 0.24         # m, the ceiling camera sees the robot: erase it from the obstacles
+    goal_color: green
+    frame_id: odom
+
+grid_planner:
+  ros__parameters:
+    robot_radius: 0.18     # m, circle around the robot footprint
+    safety_margin: 0.12    # m, extra inflation (map error and pure pursuit corner cutting)
+    connectivity: 8        # 4 or 8 neighbors for A*
+    lookahead: 0.35        # m, pure pursuit lookahead distance
+    max_v: 0.30            # m/s
+    max_w: 1.2             # rad/s
+    goal_tol: 0.08         # m, distance to the last waypoint to say ARRIVED
+    control_hz: 20.0
+    stale_timeout: 1.0     # s without /odom (2x without /map) -> stop

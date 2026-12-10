@@ -1,0 +1,32 @@
+# Small maze for grid navigation: gray walls, a few gray boxes, a green goal box.
+# The ceiling view (/sim/top_view) must cover the arena: top_view_extent [-0.5, 4.5, -2.5, 2.5].
+# Units: meters and radians. World frame = odom (x, y on the floor, z up).
+#
+#   wall_a (x = 1.2) has two gaps: gap 1 in the middle (y -0.4..0.6) and gap 2 at the top (y 1.4..2.4).
+#   wall_b (x = 2.8) is open at the bottom (y -2.4..-0.9).
+#   "door" slides out of wall_a and closes gap 1 a few seconds after start (a new obstacle),
+#   so the robot must replan through gap 2. It moves back and forth in a loop (sim_core path).
+floor: plain
+camera: {width: 640, height: 480, fx: 500.0, fy: 500.0, mount_x: 0.10, mount_z: 0.30, pitch: 0.25}
+robot: {x: 0.0, y: -2.0, yaw: 0.0}
+objects:
+  # outer walls
+  - {name: wall_s, kind: box, x: 2.0,   y: -2.45, size: [5.0, 0.1, 0.3], color: gray}
+  - {name: wall_n, kind: box, x: 2.0,   y: 2.45,  size: [5.0, 0.1, 0.3], color: gray}
+  - {name: wall_w, kind: box, x: -0.45, y: 0.0,   size: [0.1, 5.0, 0.3], color: gray}
+  - {name: wall_e, kind: box, x: 4.45,  y: 0.0,   size: [0.1, 5.0, 0.3], color: gray}
+  # inner walls
+  - {name: wall_a_low, kind: box, x: 1.2, y: -1.4, size: [0.1, 2.0, 0.3], color: gray}
+  - {name: wall_a_mid, kind: box, x: 1.2, y: 1.0,  size: [0.1, 0.8, 0.3], color: gray}
+  - {name: wall_b,     kind: box, x: 2.8, y: 0.75, size: [0.1, 3.3, 0.3], color: gray}
+  # loose boxes
+  - {name: box_1, kind: box, x: 0.6,  y: -1.0, yaw: 0.4, size: [0.3, 0.3, 0.3], color: gray}
+  - {name: box_2, kind: box, x: 2.0,  y: -1.5, yaw: 0.0, size: [0.35, 0.35, 0.3], color: gray}
+  - {name: box_3, kind: box, x: 2.3,  y: 1.6,  yaw: 0.3, size: [0.3, 0.3, 0.3], color: gray}
+  - {name: box_4, kind: box, x: 3.9,  y: -0.3, yaw: 0.0, size: [0.5, 0.3, 0.3], color: gray}
+  - {name: box_5, kind: box, x: 3.3,  y: 0.6,  yaw: 0.0, size: [0.3, 0.3, 0.3], color: gray}
+  # the goal
+  - {name: goal_box, kind: box, x: 3.85, y: 1.85, size: [0.25, 0.25, 0.25], color: green}
+  # new obstacle: a sliding door hidden inside wall_a_low that closes gap 1
+  # (a box on a path faces its motion direction, so its length goes in size[0] and yaw starts at 90 deg)
+  - {name: door, kind: box, x: 1.2, y: -1.4, yaw: 1.5708, size: [1.0, 0.12, 0.3], color: gray, path: [[1.2, -1.4], [1.2, 0.1]], speed: 0.25}
